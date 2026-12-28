@@ -79,7 +79,7 @@ export default function Auth() {
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {!isFirebaseConfigured && (
             <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
-              <strong>Demo Mode Active:</strong> Add Firebase keys to <code className="font-mono">.env</code> to connect live Auth &amp; Firestore. Use <code className="font-mono">admin@imstechug.com</code> to preview the Admin Panel.
+              <strong>Demo Mode Active:</strong> Configure Firebase credentials in <code className="font-mono">.env</code> to connect live authentication and database services.
             </div>
           )}
 
@@ -140,7 +140,7 @@ export default function Auth() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@imstechug.com"
+                placeholder="Enter your email address"
                 className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#0057FF]"
               />
             </div>
