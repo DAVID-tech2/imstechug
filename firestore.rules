@@ -1,0 +1,500 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — IMSTECH E-Commerce Web App
+// ===============================================================
+//
+// Collection: products/{productId}
+//   Public read; admin-only create/update/delete.
+//   Fields:
+//     - id: string (optional, 1-128 chars)
+//     - sku: string (optional, 0-64 chars)
+//     - name: string (required, 1-200 chars)
+//     - shortDesc: string (optional, 0-500 chars)
+//     - description: string (optional, 0-5000 chars)
+//     - category: string (required, 1-100 chars)
+//     - brand: string (required, 1-100 chars)
+//     - priceUgx: number (required, >= 0, <= 1000000000)
+//     - compareAtUgx: number (optional, >= 0, <= 1000000000)
+//     - stock: number (optional, >= 0, <= 1000000)
+//     - rating: number (optional, >= 0, <= 5)
+//     - reviewCount: number (optional, >= 0, <= 10000000)
+//     - badges: list<string> (optional, <= 10 items)
+//     - featured: bool (optional)
+//     - trending: bool (optional)
+//     - isFlashDeal: bool (optional)
+//     - isNewArrival: bool (optional)
+//     - images: list<string> (optional, <= 15 items)
+//     - highlights: list<string> (optional, <= 20 items)
+//     - specs: map (optional, <= 50 keys)
+//     - createdAt: timestamp (optional, immutable if set)
+//     - updatedAt: timestamp (optional)
+//
+// Collection: categories/{categoryId}
+//   Public read; admin-only create/update/delete.
+//   Fields:
+//     - id: string (optional, 1-100 chars)
+//     - name: string (required, 1-100 chars)
+//     - slug: string (required, 1-100 chars)
+//     - icon: string (optional, 0-64 chars)
+//     - tagline: string (optional, 0-300 chars)
+//     - image: string (optional, 0-1000 chars)
+//     - createdAt: timestamp (optional, immutable if set)
+//     - updatedAt: timestamp (optional)
+//
+// Collection: brands/{brandId}
+//   Public read; admin-only create/update/delete.
+//   Fields:
+//     - id: string (optional, 1-100 chars)
+//     - name: string (required, 1-100 chars)
+//     - slug: string (required, 1-100 chars)
+//     - tagline: string (optional, 0-300 chars)
+//     - color: string (optional, 0-32 chars)
+//     - logo: string (optional, 0-1000 chars)
+//     - createdAt: timestamp (optional, immutable if set)
+//     - updatedAt: timestamp (optional)
+//
+// Collection: settings/{docId}
+//   Public read; admin-only create/update/delete.
+//   Fields (store configuration document):
+//     - brandName, tagline, announcementBar, announcementCtaText,
+//       announcementCtaLink, heroEyebrow, heroTitle, heroSubtitle,
+//       heroImage, email, phone, whatsappDigits, location,
+//       deliveryNote, flashDealTitle, flashDealSubtitle,
+//       flashDealEndsAt, mtnMomoNumber, airtelMoneyNumber: string (bounded)
+//     - announcementEnabled: bool (optional)
+//     - deliveryZones: list<map> (optional, <= 30 items)
+//     - promoBanners: list<map> (optional, <= 10 items)
+//     - updatedAt: timestamp (optional)
+//
+// Collection: users/{uid}
+//   Owner can read/create/update own doc (cannot self-assign/escalate role to 'admin').
+//   Admin can read/update/delete all user docs.
+//   Fields:
+//     - uid: string (required, must equal document {uid}, immutable)
+//     - name: string (required, 1-120 chars)
+//     - email: string (required, valid email or empty, <= 254 chars)
+//     - phone: string (optional, 0-40 chars)
+//     - role: string (required, 'customer' | 'admin'; non-admin cannot set/change to 'admin')
+//     - addresses: list<string> (optional, <= 10 items)
+//     - createdAt: timestamp (required, == request.time on create, immutable on update)
+//     - updatedAt: timestamp (optional)
+//
+// Collection: orders/{orderId}
+//   Anyone (guest or authenticated) can create with required fields and status == 'Pending'.
+//   Only admin or owning userId can read. Only admin can update/delete.
+//   Fields:
+//     - orderNumber: string (required, 3-64 chars, immutable)
+//     - userId: string|null (optional, must be null or request.auth.uid on create, immutable)
+//     - customer: map (required: name, phone, address; optional: email)
+//     - items: list<map> (required, 1-50 items)
+//     - deliveryZone: map (optional)
+//     - paymentMethod: string (optional, 0-100 chars)
+//     - notes: string (optional, 0-1000 chars)
+//     - subtotalUgx: number (optional, >= 0, <= 1000000000)
+//     - deliveryFeeUgx: number (optional, >= 0, <= 10000000)
+//     - totalUgx: number (required, >= 0, <= 1000000000)
+//     - status: string (required, 'Pending' on create; enum on update)
+//     - createdAt: timestamp (required, == request.time on create, immutable)
+//     - updatedAt: timestamp (optional)
+//
+// Collection: repairs/{repairId}
+//   Anyone can create with required fields and status == 'New'.
+//   Only admin can read/update/delete.
+//   Fields:
+//     - ticketId: string (required, 3-64 chars, immutable)
+//     - deviceModel: string (required, 1-200 chars)
+//     - issueDescription: string (required, 1-2000 chars)
+//     - deliveryNote: string (optional, 0-300 chars)
+//     - customerName: string (optional, 0-120 chars)
+//     - customerPhone: string (optional, 0-40 chars)
+//     - status: string (required, 'New' on create; enum on update)
+//     - createdAt: timestamp (required, == request.time on create, immutable)
+//     - updatedAt: timestamp (optional)
+//
+// Collection: newsletter/{subId}
+//   Anyone can create with a valid email string.
+//   Only admin can read/delete. Updates denied.
+//   Fields:
+//     - email: string (required, valid email, <= 254 chars)
+//     - createdAt: timestamp (required, == request.time on create)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Trusted RBAC lookup against the authenticated user's profile doc.
+    // Guarded with exists() to avoid evaluation errors when the doc does not exist yet.
+    function isAdmin() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidStringValue(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalStringField(data, field, minLen, maxLen) {
+      return !(field in data) || isValidStringValue(data[field], minLen, maxLen);
+    }
+
+    function isValidOptionalNumberField(data, field, minVal, maxVal) {
+      return !(field in data) ||
+        (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isValidOptionalBoolField(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isValidOptionalTimestampField(data, field) {
+      return !(field in data) || data[field] is timestamp;
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 254 &&
+        email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function isValidUrl(url) {
+      return url is string &&
+        url.size() <= 1000 &&
+        (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    function isValidOptionalUrlField(data, field) {
+      return !(field in data) || data[field] == '' || isValidUrl(data[field]);
+    }
+
+    function isValidList(listVal, minSize, maxSize) {
+      return listVal is list && listVal.size() >= minSize && listVal.size() <= maxSize;
+    }
+
+    // ===============================================================
+    // Domain Validators (called on BOTH create and update)
+    // ===============================================================
+
+    function isValidProduct(data) {
+      let allowed = [
+        'id', 'sku', 'name', 'shortDesc', 'description', 'category', 'brand',
+        'priceUgx', 'compareAtUgx', 'stock', 'rating', 'reviewCount',
+        'badges', 'featured', 'trending', 'isFlashDeal', 'isNewArrival',
+        'images', 'highlights', 'specs', 'createdAt', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(['name', 'category', 'brand', 'priceUgx']) &&
+        isValidOptionalStringField(data, 'id', 1, 128) &&
+        isValidOptionalStringField(data, 'sku', 0, 64) &&
+        isValidStringValue(data.name, 1, 200) &&
+        isValidOptionalStringField(data, 'shortDesc', 0, 500) &&
+        isValidOptionalStringField(data, 'description', 0, 5000) &&
+        isValidStringValue(data.category, 1, 100) &&
+        isValidStringValue(data.brand, 1, 100) &&
+        (data.priceUgx is number && data.priceUgx >= 0 && data.priceUgx <= 1000000000) &&
+        isValidOptionalNumberField(data, 'compareAtUgx', 0, 1000000000) &&
+        isValidOptionalNumberField(data, 'stock', 0, 1000000) &&
+        isValidOptionalNumberField(data, 'rating', 0, 5) &&
+        isValidOptionalNumberField(data, 'reviewCount', 0, 10000000) &&
+        (!('badges' in data) || isValidList(data.badges, 0, 10)) &&
+        isValidOptionalBoolField(data, 'featured') &&
+        isValidOptionalBoolField(data, 'trending') &&
+        isValidOptionalBoolField(data, 'isFlashDeal') &&
+        isValidOptionalBoolField(data, 'isNewArrival') &&
+        (!('images' in data) || isValidList(data.images, 0, 15)) &&
+        (!('highlights' in data) || isValidList(data.highlights, 0, 20)) &&
+        (!('specs' in data) || (data.specs is map && data.specs.keys().size() <= 50)) &&
+        isValidOptionalTimestampField(data, 'createdAt') &&
+        isValidOptionalTimestampField(data, 'updatedAt');
+    }
+
+    function isValidCategory(data) {
+      let allowed = ['id', 'name', 'slug', 'icon', 'tagline', 'image', 'createdAt', 'updatedAt'];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(['name', 'slug']) &&
+        isValidOptionalStringField(data, 'id', 1, 100) &&
+        isValidStringValue(data.name, 1, 100) &&
+        isValidStringValue(data.slug, 1, 100) &&
+        isValidOptionalStringField(data, 'icon', 0, 64) &&
+        isValidOptionalStringField(data, 'tagline', 0, 300) &&
+        isValidOptionalUrlField(data, 'image') &&
+        isValidOptionalTimestampField(data, 'createdAt') &&
+        isValidOptionalTimestampField(data, 'updatedAt');
+    }
+
+    function isValidBrand(data) {
+      let allowed = ['id', 'name', 'slug', 'tagline', 'color', 'logo', 'createdAt', 'updatedAt'];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(['name', 'slug']) &&
+        isValidOptionalStringField(data, 'id', 1, 100) &&
+        isValidStringValue(data.name, 1, 100) &&
+        isValidStringValue(data.slug, 1, 100) &&
+        isValidOptionalStringField(data, 'tagline', 0, 300) &&
+        isValidOptionalStringField(data, 'color', 0, 32) &&
+        isValidOptionalUrlField(data, 'logo') &&
+        isValidOptionalTimestampField(data, 'createdAt') &&
+        isValidOptionalTimestampField(data, 'updatedAt');
+    }
+
+    function isValidSettings(data) {
+      let allowed = [
+        'brandName', 'tagline', 'announcementBar', 'announcementCtaText',
+        'announcementCtaLink', 'announcementEnabled', 'heroEyebrow',
+        'heroTitle', 'heroSubtitle', 'heroImage', 'email', 'phone',
+        'whatsappDigits', 'location', 'deliveryNote', 'flashDealTitle',
+        'flashDealSubtitle', 'flashDealEndsAt', 'mtnMomoNumber',
+        'airtelMoneyNumber', 'deliveryZones', 'promoBanners', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        isValidOptionalStringField(data, 'brandName', 0, 100) &&
+        isValidOptionalStringField(data, 'tagline', 0, 300) &&
+        isValidOptionalStringField(data, 'announcementBar', 0, 500) &&
+        isValidOptionalStringField(data, 'announcementCtaText', 0, 64) &&
+        isValidOptionalStringField(data, 'announcementCtaLink', 0, 500) &&
+        isValidOptionalBoolField(data, 'announcementEnabled') &&
+        isValidOptionalStringField(data, 'heroEyebrow', 0, 120) &&
+        isValidOptionalStringField(data, 'heroTitle', 0, 200) &&
+        isValidOptionalStringField(data, 'heroSubtitle', 0, 500) &&
+        isValidOptionalUrlField(data, 'heroImage') &&
+        isValidOptionalStringField(data, 'email', 0, 254) &&
+        isValidOptionalStringField(data, 'phone', 0, 40) &&
+        isValidOptionalStringField(data, 'whatsappDigits', 0, 24) &&
+        isValidOptionalStringField(data, 'location', 0, 200) &&
+        isValidOptionalStringField(data, 'deliveryNote', 0, 500) &&
+        isValidOptionalStringField(data, 'flashDealTitle', 0, 120) &&
+        isValidOptionalStringField(data, 'flashDealSubtitle', 0, 300) &&
+        isValidOptionalStringField(data, 'flashDealEndsAt', 0, 64) &&
+        isValidOptionalStringField(data, 'mtnMomoNumber', 0, 100) &&
+        isValidOptionalStringField(data, 'airtelMoneyNumber', 0, 100) &&
+        (!('deliveryZones' in data) || isValidList(data.deliveryZones, 0, 30)) &&
+        (!('promoBanners' in data) || isValidList(data.promoBanners, 0, 10)) &&
+        isValidOptionalTimestampField(data, 'updatedAt');
+    }
+
+    function isValidUser(data, uid) {
+      let allowed = ['uid', 'name', 'email', 'phone', 'role', 'addresses', 'createdAt', 'updatedAt'];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(['uid', 'name', 'email', 'role', 'createdAt']) &&
+        data.uid == uid &&
+        isValidStringValue(data.name, 1, 120) &&
+        (data.email == '' || isValidEmail(data.email)) &&
+        isValidOptionalStringField(data, 'phone', 0, 40) &&
+        data.role in ['customer', 'admin'] &&
+        (!('addresses' in data) || isValidList(data.addresses, 0, 10)) &&
+        data.createdAt is timestamp &&
+        isValidOptionalTimestampField(data, 'updatedAt');
+    }
+
+    function isValidCustomerMap(customer) {
+      return customer is map &&
+        customer.keys().hasAll(['name', 'phone', 'address']) &&
+        customer.keys().hasOnly(['name', 'phone', 'email', 'address']) &&
+        isValidStringValue(customer.name, 1, 120) &&
+        isValidStringValue(customer.phone, 5, 40) &&
+        (!('email' in customer) || customer.email == '' || isValidEmail(customer.email)) &&
+        isValidStringValue(customer.address, 1, 500);
+    }
+
+    function isValidOrderStatus(status) {
+      return status in [
+        'Pending',
+        'Confirmed',
+        'Processing',
+        'Out for Delivery',
+        'Delivered',
+        'Cancelled'
+      ];
+    }
+
+    function isValidOrder(data) {
+      let allowed = [
+        'orderNumber', 'userId', 'customer', 'items', 'deliveryZone',
+        'paymentMethod', 'notes', 'subtotalUgx', 'deliveryFeeUgx',
+        'totalUgx', 'status', 'createdAt', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(['orderNumber', 'items', 'totalUgx', 'customer', 'status', 'createdAt']) &&
+        isValidStringValue(data.orderNumber, 3, 64) &&
+        (!('userId' in data) || data.userId == null || isValidStringValue(data.userId, 1, 128)) &&
+        isValidCustomerMap(data.customer) &&
+        isValidList(data.items, 1, 50) &&
+        (!('deliveryZone' in data) || data.deliveryZone == null || (data.deliveryZone is map && data.deliveryZone.keys().size() <= 10)) &&
+        isValidOptionalStringField(data, 'paymentMethod', 0, 100) &&
+        isValidOptionalStringField(data, 'notes', 0, 1000) &&
+        isValidOptionalNumberField(data, 'subtotalUgx', 0, 1000000000) &&
+        isValidOptionalNumberField(data, 'deliveryFeeUgx', 0, 10000000) &&
+        (data.totalUgx is number && data.totalUgx >= 0 && data.totalUgx <= 1000000000) &&
+        isValidOrderStatus(data.status) &&
+        data.createdAt is timestamp &&
+        isValidOptionalTimestampField(data, 'updatedAt');
+    }
+
+    function isValidRepairStatus(status) {
+      return status in [
+        'New',
+        'Contacted',
+        'Diagnosing',
+        'Quoted',
+        'Repairing',
+        'Completed'
+      ];
+    }
+
+    function isValidRepair(data) {
+      let allowed = [
+        'ticketId', 'deviceModel', 'issueDescription', 'deliveryNote',
+        'customerName', 'customerPhone', 'status', 'createdAt', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(['ticketId', 'deviceModel', 'issueDescription', 'status', 'createdAt']) &&
+        isValidStringValue(data.ticketId, 3, 64) &&
+        isValidStringValue(data.deviceModel, 1, 200) &&
+        isValidStringValue(data.issueDescription, 1, 2000) &&
+        isValidOptionalStringField(data, 'deliveryNote', 0, 300) &&
+        isValidOptionalStringField(data, 'customerName', 0, 120) &&
+        isValidOptionalStringField(data, 'customerPhone', 0, 40) &&
+        isValidRepairStatus(data.status) &&
+        data.createdAt is timestamp &&
+        isValidOptionalTimestampField(data, 'updatedAt');
+    }
+
+    function isValidNewsletter(data) {
+      return hasOnlyAllowedFields(['email', 'createdAt']) &&
+        hasRequiredFields(['email', 'createdAt']) &&
+        isValidEmail(data.email) &&
+        data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Public catalog: products
+    match /products/{productId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidProduct(request.resource.data);
+      allow update: if isAdmin() &&
+        isValidProduct(request.resource.data) &&
+        (!('createdAt' in resource.data) || areImmutableFieldsUnchanged(['createdAt']));
+      allow delete: if isAdmin();
+    }
+
+    // Public catalog: categories
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidCategory(request.resource.data);
+      allow update: if isAdmin() &&
+        isValidCategory(request.resource.data) &&
+        (!('createdAt' in resource.data) || areImmutableFieldsUnchanged(['createdAt']));
+      allow delete: if isAdmin();
+    }
+
+    // Public catalog: brands
+    match /brands/{brandId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidBrand(request.resource.data);
+      allow update: if isAdmin() &&
+        isValidBrand(request.resource.data) &&
+        (!('createdAt' in resource.data) || areImmutableFieldsUnchanged(['createdAt']));
+      allow delete: if isAdmin();
+    }
+
+    // Public store settings
+    match /settings/{docId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidSettings(request.resource.data);
+      allow update: if isAdmin() && isValidSettings(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // User profiles (PII protected; strict non-admin RBAC lockdown)
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isValidUser(request.resource.data, uid) &&
+        request.resource.data.createdAt == request.time &&
+        (
+          (isOwner(uid) && request.resource.data.role == 'customer') ||
+          isAdmin()
+        );
+      allow update: if isValidUser(request.resource.data, uid) &&
+        areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
+        (
+          (isOwner(uid) && request.resource.data.role == resource.data.role) ||
+          isAdmin()
+        );
+      allow delete: if isAdmin();
+    }
+
+    // Orders (guest or signed-in create; owner or admin read; admin update/delete)
+    match /orders/{orderId} {
+      allow read: if isAdmin() ||
+        (isAuthenticated() &&
+          resource.data.userId != null &&
+          resource.data.userId == request.auth.uid);
+      allow create: if isValidOrder(request.resource.data) &&
+        request.resource.data.status == 'Pending' &&
+        request.resource.data.createdAt == request.time &&
+        (
+          !('userId' in request.resource.data) ||
+          request.resource.data.userId == null ||
+          (isAuthenticated() && request.resource.data.userId == request.auth.uid)
+        );
+      allow update: if isAdmin() &&
+        isValidOrder(request.resource.data) &&
+        areImmutableFieldsUnchanged(['orderNumber', 'userId', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    // Device repair reports (public create; admin read/update/delete)
+    match /repairs/{repairId} {
+      allow read: if isAdmin();
+      allow create: if isValidRepair(request.resource.data) &&
+        request.resource.data.status == 'New' &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isAdmin() &&
+        isValidRepair(request.resource.data) &&
+        areImmutableFieldsUnchanged(['ticketId', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    // Newsletter signups (public create; admin read/delete)
+    match /newsletter/{subId} {
+      allow read: if isAdmin();
+      allow create: if isValidNewsletter(request.resource.data) &&
+        request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
