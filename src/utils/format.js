@@ -21,9 +21,32 @@ export function calcDiscountPercent(priceUgx, compareAtUgx) {
 }
 
 export function generateOrderNumber() {
-  const rand = Math.floor(1000 + Math.random() * 9000);
-  const stamp = String(Date.now()).slice(-4);
-  return `IMS-${stamp}${rand}`.slice(0, 12);
+  const yy = String(new Date().getFullYear()).slice(-2);
+  const six = String(Math.floor(100000 + Math.random() * 900000));
+  return `IMS-${yy}-${six}`;
+}
+
+export function downloadCsv(filename, headers, rows) {
+  const escape = (val) => {
+    const str = String(val ?? '');
+    if (/[",\n\r]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+  const lines = [
+    headers.map(escape).join(','),
+    ...rows.map((r) => r.map(escape).join(','))
+  ];
+  const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 export function generateRepairTicketId() {

@@ -58,6 +58,9 @@ export function StoreProvider({ children }) {
   }));
   const [orders, setOrders] = useState(() => readLocal(KEYS.orders, []));
   const [repairs, setRepairs] = useState(() => readLocal(KEYS.repairs, []));
+  const [messages, setMessages] = useState(() => readLocal('imstech_messages_v1', []));
+  const [subscribers, setSubscribers] = useState(() => readLocal(KEYS.newsletter, []));
+  const [blogPosts, setBlogPosts] = useState(() => readLocal('imstech_blog_v1', []));
   const [loading, setLoading] = useState(isFirebaseConfigured);
 
   useEffect(() => {
@@ -69,11 +72,12 @@ export function StoreProvider({ children }) {
     let cancelled = false;
     async function hydrateFromFirestore() {
       try {
-        const [prodSnap, catSnap, brandSnap, setSnap] = await Promise.all([
+        const [prodSnap, catSnap, brandSnap, setSnap, blogSnap] = await Promise.all([
           getDocs(collection(db, 'products')),
           getDocs(collection(db, 'categories')),
           getDocs(collection(db, 'brands')),
-          getDocs(collection(db, 'settings'))
+          getDocs(collection(db, 'settings')),
+          getDocs(collection(db, 'blog'))
         ]);
 
         if (cancelled) return;
@@ -98,6 +102,11 @@ export function StoreProvider({ children }) {
           const merged = { ...DEFAULT_SETTINGS, ...storeDoc.data() };
           setSettings(merged);
           writeLocal(KEYS.settings, merged);
+        }
+        if (!blogSnap.empty) {
+          const list = blogSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          setBlogPosts(list);
+          writeLocal('imstech_blog_v1', list);
         }
       } catch (err) {
         console.warn('Firestore hydration failed, using local seed data:', err.message);
@@ -284,38 +293,182 @@ export function StoreProvider({ children }) {
   }
 
   async function createOrder(orderData) {
-    const record = {
+    const paymentStatus =
+      orderData.paymentMethod === 'Card on Pickup' ? 'Awaiting Payment' : 'Pending Verification';
+    const localRecord = {
       ...orderData,
       status: 'Pending',
+      paymentStatus: orderData.paymentStatus || paymentStatus,
       createdAt: new Date().toISOString()
     };
     if (isFirebaseConfigured && db) {
       const refDoc = await addDoc(collection(db, 'orders'), {
-        ...record,
+        ...orderData,
+        status: 'Pending',
+        paymentStatus: orderData.paymentStatus || paymentStatus,
         createdAt: serverTimestamp()
       });
-      record.id = refDoc.id;
+      localRecord.id = refDoc.id;
     } else {
-      record.id = `ord-${Date.now()}`;
+      localRecord.id = `ord-${Date.now()}`;
     }
     setOrders((prev) => {
-      const next = [record, ...prev];
+      const next = [localRecord, ...prev];
       writeLocal(KEYS.orders, next);
       return next;
     });
-    return record;
+    return localRecord;
   }
 
-  async function updateOrderStatus(orderId, status) {
+  async function updateOrder(orderId, updates) {
     if (isFirebaseConfigured && db) {
       await updateDoc(doc(db, 'orders', orderId), {
-        status,
+        ...updates,
         updatedAt: serverTimestamp()
       });
     }
     setOrders((prev) => {
-      const next = prev.map((o) => (o.id === orderId ? { ...o, status } : o));
+      const next = prev.map((o) => (o.id === orderId ? { ...o, ...updates } : o));
       writeLocal(KEYS.orders, next);
+      return next;
+    });
+  }
+
+  async function updateOrderStatus(orderId, status) {
+    return updateOrder(orderId, { status });
+  }
+
+  async function lookupOrderByNumber(orderNumber) {
+    const num = String(orderNumber || '').trim().toUpperCase();
+    if (!num) return null;
+    if (isFirebaseConfigured && db) {
+      try {
+        const q = query(collection(db, 'orders'), where('orderNumber', '==', num));
+        const snap = await getDocs(q);
+        if (!snap.empty) {
+          return { id: snap.docs[0].id, ...snap.docs[0].data() };
+        }
+      } catch {
+        // Fallback to local cache
+      }
+    }
+    const localList = readLocal(KEYS.orders, []);
+    return localList.find((o) => String(o.orderNumber || '').toUpperCase() === num) || null;
+  }
+
+  async function refreshMessages() {
+    if (!isFirebaseConfigured || !db) {
+      const local = readLocal('imstech_messages_v1', []);
+      setMessages(local);
+      return local;
+    }
+    try {
+      const q = query(collection(db, 'messages'), orderBy('createdAt', 'desc'));
+      const snap = await getDocs(q);
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      setMessages(list);
+      writeLocal('imstech_messages_v1', list);
+      return list;
+    } catch {
+      return messages;
+    }
+  }
+
+  async function submitMessage(msg) {
+    const payload = {
+      name: String(msg.name || '').trim().slice(0, 120),
+      phone: String(msg.phone || '').trim().slice(0, 60),
+      email: String(msg.email || '').trim().slice(0, 120),
+      subject: String(msg.subject || 'Store Inquiry').trim().slice(0, 140),
+      message: String(msg.message || '').trim().slice(0, 2000),
+      read: false
+    };
+    if (isFirebaseConfigured && db) {
+      const refDoc = await addDoc(collection(db, 'messages'), {
+        ...payload,
+        createdAt: serverTimestamp()
+      });
+      setMessages((prev) => [{ id: refDoc.id, ...payload, createdAt: new Date().toISOString() }, ...prev]);
+    } else {
+      const local = { id: `msg-${Date.now()}`, ...payload, createdAt: new Date().toISOString() };
+      setMessages((prev) => {
+        const next = [local, ...prev];
+        writeLocal('imstech_messages_v1', next);
+        return next;
+      });
+    }
+  }
+
+  async function toggleMessageRead(id, read) {
+    if (isFirebaseConfigured && db) {
+      await updateDoc(doc(db, 'messages', id), { read: Boolean(read), updatedAt: serverTimestamp() });
+    }
+    setMessages((prev) => {
+      const next = prev.map((m) => (m.id === id ? { ...m, read: Boolean(read) } : m));
+      writeLocal('imstech_messages_v1', next);
+      return next;
+    });
+  }
+
+  async function deleteMessage(id) {
+    if (isFirebaseConfigured && db) {
+      await deleteDoc(doc(db, 'messages', id));
+    }
+    setMessages((prev) => {
+      const next = prev.filter((m) => m.id !== id);
+      writeLocal('imstech_messages_v1', next);
+      return next;
+    });
+  }
+
+  async function refreshSubscribers() {
+    if (!isFirebaseConfigured || !db) {
+      const local = readLocal(KEYS.newsletter, []);
+      setSubscribers(local);
+      return local;
+    }
+    try {
+      const q = query(collection(db, 'newsletter'), orderBy('createdAt', 'desc'));
+      const snap = await getDocs(q);
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      setSubscribers(list);
+      return list;
+    } catch {
+      return subscribers;
+    }
+  }
+
+  async function saveBlogPost(post) {
+    const id = post.id || post.slug || `post-${Date.now()}`;
+    const payload = {
+      ...post,
+      id,
+      status: post.status || 'Published',
+      updatedAt: new Date().toISOString()
+    };
+    if (isFirebaseConfigured && db) {
+      await setDoc(
+        doc(db, 'blog', id),
+        { ...post, id, status: post.status || 'Published', updatedAt: serverTimestamp(), createdAt: post.createdAt || serverTimestamp() },
+        { merge: true }
+      );
+    }
+    setBlogPosts((prev) => {
+      const exists = prev.some((p) => p.id === id);
+      const next = exists ? prev.map((p) => (p.id === id ? payload : p)) : [payload, ...prev];
+      writeLocal('imstech_blog_v1', next);
+      return next;
+    });
+    return payload;
+  }
+
+  async function deleteBlogPost(id) {
+    if (isFirebaseConfigured && db) {
+      await deleteDoc(doc(db, 'blog', id));
+    }
+    setBlogPosts((prev) => {
+      const next = prev.filter((p) => p.id !== id);
+      writeLocal('imstech_blog_v1', next);
       return next;
     });
   }
@@ -405,6 +558,9 @@ export function StoreProvider({ children }) {
         settings,
         orders,
         repairs,
+        messages,
+        subscribers,
+        blogPosts,
         loading,
         isFirebaseConfigured,
         uploadImageFile,
@@ -417,10 +573,19 @@ export function StoreProvider({ children }) {
         saveSettings,
         createOrder,
         refreshOrders,
+        updateOrder,
         updateOrderStatus,
+        lookupOrderByNumber,
         createRepairReport,
         refreshRepairs,
         updateRepairStatus,
+        refreshMessages,
+        submitMessage,
+        toggleMessageRead,
+        deleteMessage,
+        refreshSubscribers,
+        saveBlogPost,
+        deleteBlogPost,
         subscribeNewsletter,
         seedFirestoreNow
       }}

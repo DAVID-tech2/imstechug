@@ -343,7 +343,8 @@ export default function Layout({ children }) {
             <h4 className="font-bold text-sm mb-3 text-white">Support</h4>
             <ul className="space-y-2 text-sm text-white/70">
               <li><Link to="/repair" className="hover:text-white">Repair &amp; Report</Link></li>
-              <li><Link to="/account" className="hover:text-white">Track Orders</Link></li>
+              <li><Link to="/track" className="hover:text-white">Track Order</Link></li>
+              <li><Link to="/account" className="hover:text-white">My Account</Link></li>
               <li><Link to="/checkout" className="hover:text-white">Delivery Info</Link></li>
               <li><a href={whatsappUrl} target="_blank" rel="noreferrer" className="hover:text-white">WhatsApp Support</a></li>
             </ul>

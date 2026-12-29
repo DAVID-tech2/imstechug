@@ -52,6 +52,18 @@ export function AuthProvider({ children }) {
       setProfile(localProfile);
       return localProfile;
     } catch {
+      try {
+        const retrySnap = await getDoc(userRef);
+        if (retrySnap.exists()) {
+          const data = retrySnap.data();
+          const resolvedRole = isAllowlistedAdmin(firebaseUser.email) ? 'admin' : data.role || 'customer';
+          const existing = { id: retrySnap.id, ...data, role: resolvedRole };
+          setProfile(existing);
+          return existing;
+        }
+      } catch {
+        // ignore retry error
+      }
       const fallback = {
         uid: firebaseUser.uid,
         name: firebaseUser.displayName || 'IMSTECH Customer',

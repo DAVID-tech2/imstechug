@@ -26,6 +26,8 @@ rules_version = '2';
 //     - isNewArrival: bool (optional)
 //     - images: list<string> (optional, <= 15 items)
 //     - highlights: list<string> (optional, <= 20 items)
+//     - variants: list (optional, <= 20 items)
+//     - warranty: string (optional, 0-200 chars)
 //     - specs: map (optional, <= 50 keys)
 //     - createdAt: timestamp (optional, immutable if set)
 //     - updatedAt: timestamp (optional)
@@ -38,7 +40,7 @@ rules_version = '2';
 //     - slug: string (required, 1-100 chars)
 //     - icon: string (optional, 0-64 chars)
 //     - tagline: string (optional, 0-300 chars)
-//     - image: string (optional, 0-1000 chars)
+//     - image: string (optional, url or empty, <= 1000 chars)
 //     - createdAt: timestamp (optional, immutable if set)
 //     - updatedAt: timestamp (optional)
 //
@@ -50,7 +52,7 @@ rules_version = '2';
 //     - slug: string (required, 1-100 chars)
 //     - tagline: string (optional, 0-300 chars)
 //     - color: string (optional, 0-32 chars)
-//     - logo: string (optional, 0-1000 chars)
+//     - logo: string (optional, url or empty, <= 1000 chars)
 //     - createdAt: timestamp (optional, immutable if set)
 //     - updatedAt: timestamp (optional)
 //
@@ -59,16 +61,38 @@ rules_version = '2';
 //   Fields (store configuration document):
 //     - brandName, tagline, announcementBar, announcementCtaText,
 //       announcementCtaLink, heroEyebrow, heroTitle, heroSubtitle,
-//       heroImage, email, phone, whatsappDigits, location,
-//       deliveryNote, flashDealTitle, flashDealSubtitle,
+//       heroImage, email, phone, whatsappDigits, location, hours,
+//       aboutCopy, deliveryNote, flashDealTitle, flashDealSubtitle,
 //       flashDealEndsAt, mtnMomoNumber, airtelMoneyNumber: string (bounded)
 //     - announcementEnabled: bool (optional)
-//     - deliveryZones: list<map> (optional, <= 30 items)
-//     - promoBanners: list<map> (optional, <= 10 items)
+//     - freeDeliveryThresholdUgx: number (optional, >= 0, <= 1000000000)
+//     - socials: map (optional, <= 15 keys)
+//     - payments: map (optional, <= 20 keys)
+//     - showroomPhotos: list (optional, <= 20 items)
+//     - deliveryZones: list (optional, <= 30 items)
+//     - promoCodes: list (optional, <= 30 items)
+//     - heroSlides: list (optional, <= 10 items)
+//     - promoBanners: list (optional, <= 10 items)
+//     - updatedAt: timestamp (optional)
+//
+// Collection: blog/{postId}
+//   Public read; admin-only create/update/delete.
+//   Fields:
+//     - id: string (optional, 1-128 chars)
+//     - slug: string (optional, 1-128 chars)
+//     - tag: string (optional, 0-40 chars)
+//     - title: string (required, 1-200 chars)
+//     - readTime: string (optional, 0-40 chars)
+//     - image: string (optional, url or empty, <= 1000 chars)
+//     - excerpt: string (optional, 0-1000 chars)
+//     - content: string (optional, 0-20000 chars)
+//     - author: string (optional, 0-120 chars)
+//     - status: string (optional, 'Draft' | 'Published')
+//     - createdAt: timestamp (optional, immutable if set)
 //     - updatedAt: timestamp (optional)
 //
 // Collection: users/{uid}
-//   Owner can read/create/update own doc (cannot self-assign/escalate role to 'admin').
+//   Owner can read/create/update own doc (cannot set/change role to 'admin').
 //   Admin can read/update/delete all user docs.
 //   Fields:
 //     - uid: string (required, must equal document {uid}, immutable)
@@ -76,30 +100,37 @@ rules_version = '2';
 //     - email: string (required, valid email or empty, <= 254 chars)
 //     - phone: string (optional, 0-40 chars)
 //     - role: string (required, 'customer' | 'admin'; non-admin cannot set/change to 'admin')
-//     - addresses: list<string> (optional, <= 10 items)
+//     - addresses: list (optional, <= 10 items)
 //     - createdAt: timestamp (required, == request.time on create, immutable on update)
 //     - updatedAt: timestamp (optional)
 //
 // Collection: orders/{orderId}
-//   Anyone (guest or authenticated) can create with required fields and status == 'Pending'.
-//   Only admin or owning userId can read. Only admin can update/delete.
+//   Public (guest or signed-in) create only with Pending status,
+//   valid paymentStatus, positive totalUgx, bounded orderNumber & items,
+//   createdAt timestamp, and userId matching auth uid (or null for guest).
+//   Owner or admin can get/list. Only admin can update/delete.
 //   Fields:
-//     - orderNumber: string (required, 3-64 chars, immutable)
-//     - userId: string|null (optional, must be null or request.auth.uid on create, immutable)
+//     - orderNumber: string (required, 6-30 chars, immutable)
+//     - userId: string|null (required on create: request.auth.uid or null, immutable)
 //     - customer: map (required: name, phone, address; optional: email)
-//     - items: list<map> (required, 1-50 items)
-//     - deliveryZone: map (optional)
+//     - items: list (required, 1-50 items)
+//     - deliveryZone: map|null (optional, <= 10 keys)
 //     - paymentMethod: string (optional, 0-100 chars)
+//     - paymentReference: string (optional, 0-120 chars)
+//     - paymentStatus: string (required; on create: 'Pending Verification' | 'Awaiting Payment';
+//       on update: also 'Verified' | 'Rejected')
+//     - promoCode: string (optional, 0-40 chars)
 //     - notes: string (optional, 0-1000 chars)
 //     - subtotalUgx: number (optional, >= 0, <= 1000000000)
+//     - discountUgx: number (optional, >= 0, <= 1000000000)
 //     - deliveryFeeUgx: number (optional, >= 0, <= 10000000)
-//     - totalUgx: number (required, >= 0, <= 1000000000)
+//     - totalUgx: number (required, > 0, <= 1000000000)
 //     - status: string (required, 'Pending' on create; enum on update)
 //     - createdAt: timestamp (required, == request.time on create, immutable)
 //     - updatedAt: timestamp (optional)
 //
 // Collection: repairs/{repairId}
-//   Anyone can create with required fields and status == 'New'.
+//   Public create with required fields and status == 'New'.
 //   Only admin can read/update/delete.
 //   Fields:
 //     - ticketId: string (required, 3-64 chars, immutable)
@@ -112,11 +143,24 @@ rules_version = '2';
 //     - createdAt: timestamp (required, == request.time on create, immutable)
 //     - updatedAt: timestamp (optional)
 //
+// Collection: messages/{messageId}
+//   Public create with bounded name, message, read == false, createdAt timestamp.
+//   Only admin can read/update/delete.
+//   Fields:
+//     - name: string (required, 1-120 chars)
+//     - phone: string (optional, 0-60 chars)
+//     - email: string (optional, 0-120 chars)
+//     - subject: string (optional, 0-140 chars)
+//     - message: string (required, 1-2000 chars)
+//     - read: bool (required, false on create)
+//     - createdAt: timestamp (required, == request.time on create, immutable)
+//     - updatedAt: timestamp (optional)
+//
 // Collection: newsletter/{subId}
-//   Anyone can create with a valid email string.
+//   Public create with valid email (<= 160 chars) and createdAt timestamp.
 //   Only admin can read/delete. Updates denied.
 //   Fields:
-//     - email: string (required, valid email, <= 254 chars)
+//     - email: string (required, valid email, <= 160 chars)
 //     - createdAt: timestamp (required, == request.time on create)
 //
 // ===============================================================
@@ -136,12 +180,13 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Trusted RBAC lookup against the authenticated user's profile doc.
-    // Guarded with exists() to avoid evaluation errors when the doc does not exist yet.
+    // Trusted RBAC check: bootstrap admin email or verified users/{uid}.role == 'admin'
     function isAdmin() {
-      return isAuthenticated() &&
-        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return request.auth != null && (
+        request.auth.token.email == 'admin@imstechug.com' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
     }
 
     function hasRequiredFields(fields) {
@@ -177,6 +222,10 @@ service cloud.firestore {
       return !(field in data) || data[field] is timestamp;
     }
 
+    function isValidOptionalMapField(data, field, maxKeys) {
+      return !(field in data) || (data[field] is map && data[field].keys().size() <= maxKeys);
+    }
+
     function isValidEmail(email) {
       return email is string &&
         email.size() <= 254 &&
@@ -206,7 +255,8 @@ service cloud.firestore {
         'id', 'sku', 'name', 'shortDesc', 'description', 'category', 'brand',
         'priceUgx', 'compareAtUgx', 'stock', 'rating', 'reviewCount',
         'badges', 'featured', 'trending', 'isFlashDeal', 'isNewArrival',
-        'images', 'highlights', 'specs', 'createdAt', 'updatedAt'
+        'images', 'highlights', 'variants', 'warranty', 'specs',
+        'createdAt', 'updatedAt'
       ];
       return hasOnlyAllowedFields(allowed) &&
         hasRequiredFields(['name', 'category', 'brand', 'priceUgx']) &&
@@ -229,7 +279,9 @@ service cloud.firestore {
         isValidOptionalBoolField(data, 'isNewArrival') &&
         (!('images' in data) || isValidList(data.images, 0, 15)) &&
         (!('highlights' in data) || isValidList(data.highlights, 0, 20)) &&
-        (!('specs' in data) || (data.specs is map && data.specs.keys().size() <= 50)) &&
+        (!('variants' in data) || isValidList(data.variants, 0, 20)) &&
+        isValidOptionalStringField(data, 'warranty', 0, 200) &&
+        isValidOptionalMapField(data, 'specs', 50) &&
         isValidOptionalTimestampField(data, 'createdAt') &&
         isValidOptionalTimestampField(data, 'updatedAt');
     }
@@ -265,11 +317,14 @@ service cloud.firestore {
     function isValidSettings(data) {
       let allowed = [
         'brandName', 'tagline', 'announcementBar', 'announcementCtaText',
-        'announcementCtaLink', 'announcementEnabled', 'heroEyebrow',
-        'heroTitle', 'heroSubtitle', 'heroImage', 'email', 'phone',
-        'whatsappDigits', 'location', 'deliveryNote', 'flashDealTitle',
-        'flashDealSubtitle', 'flashDealEndsAt', 'mtnMomoNumber',
-        'airtelMoneyNumber', 'deliveryZones', 'promoBanners', 'updatedAt'
+        'announcementCtaLink', 'announcementEnabled', 'freeDeliveryThresholdUgx',
+        'heroEyebrow', 'heroTitle', 'heroSubtitle', 'heroImage',
+        'email', 'phone', 'whatsappDigits', 'location', 'hours',
+        'socials', 'aboutCopy', 'showroomPhotos', 'deliveryNote',
+        'flashDealTitle', 'flashDealSubtitle', 'flashDealEndsAt',
+        'payments', 'mtnMomoNumber', 'airtelMoneyNumber',
+        'deliveryZones', 'promoCodes', 'heroSlides', 'promoBanners',
+        'updatedAt'
       ];
       return hasOnlyAllowedFields(allowed) &&
         isValidOptionalStringField(data, 'brandName', 0, 100) &&
@@ -278,6 +333,7 @@ service cloud.firestore {
         isValidOptionalStringField(data, 'announcementCtaText', 0, 64) &&
         isValidOptionalStringField(data, 'announcementCtaLink', 0, 500) &&
         isValidOptionalBoolField(data, 'announcementEnabled') &&
+        isValidOptionalNumberField(data, 'freeDeliveryThresholdUgx', 0, 1000000000) &&
         isValidOptionalStringField(data, 'heroEyebrow', 0, 120) &&
         isValidOptionalStringField(data, 'heroTitle', 0, 200) &&
         isValidOptionalStringField(data, 'heroSubtitle', 0, 500) &&
@@ -286,14 +342,42 @@ service cloud.firestore {
         isValidOptionalStringField(data, 'phone', 0, 40) &&
         isValidOptionalStringField(data, 'whatsappDigits', 0, 24) &&
         isValidOptionalStringField(data, 'location', 0, 200) &&
+        isValidOptionalStringField(data, 'hours', 0, 200) &&
+        isValidOptionalMapField(data, 'socials', 15) &&
+        isValidOptionalStringField(data, 'aboutCopy', 0, 2000) &&
+        (!('showroomPhotos' in data) || isValidList(data.showroomPhotos, 0, 20)) &&
         isValidOptionalStringField(data, 'deliveryNote', 0, 500) &&
         isValidOptionalStringField(data, 'flashDealTitle', 0, 120) &&
         isValidOptionalStringField(data, 'flashDealSubtitle', 0, 300) &&
         isValidOptionalStringField(data, 'flashDealEndsAt', 0, 64) &&
+        isValidOptionalMapField(data, 'payments', 20) &&
         isValidOptionalStringField(data, 'mtnMomoNumber', 0, 100) &&
         isValidOptionalStringField(data, 'airtelMoneyNumber', 0, 100) &&
         (!('deliveryZones' in data) || isValidList(data.deliveryZones, 0, 30)) &&
+        (!('promoCodes' in data) || isValidList(data.promoCodes, 0, 30)) &&
+        (!('heroSlides' in data) || isValidList(data.heroSlides, 0, 10)) &&
         (!('promoBanners' in data) || isValidList(data.promoBanners, 0, 10)) &&
+        isValidOptionalTimestampField(data, 'updatedAt');
+    }
+
+    function isValidBlogPost(data) {
+      let allowed = [
+        'id', 'slug', 'tag', 'title', 'readTime', 'image',
+        'excerpt', 'content', 'author', 'status', 'createdAt', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(['title']) &&
+        isValidOptionalStringField(data, 'id', 1, 128) &&
+        isValidOptionalStringField(data, 'slug', 1, 128) &&
+        isValidOptionalStringField(data, 'tag', 0, 40) &&
+        isValidStringValue(data.title, 1, 200) &&
+        isValidOptionalStringField(data, 'readTime', 0, 40) &&
+        isValidOptionalUrlField(data, 'image') &&
+        isValidOptionalStringField(data, 'excerpt', 0, 1000) &&
+        isValidOptionalStringField(data, 'content', 0, 20000) &&
+        isValidOptionalStringField(data, 'author', 0, 120) &&
+        (!('status' in data) || data.status in ['Draft', 'Published']) &&
+        isValidOptionalTimestampField(data, 'createdAt') &&
         isValidOptionalTimestampField(data, 'updatedAt');
     }
 
@@ -332,24 +416,45 @@ service cloud.firestore {
       ];
     }
 
+    function isValidPaymentStatus(paymentStatus) {
+      return paymentStatus in [
+        'Pending Verification',
+        'Awaiting Payment',
+        'Verified',
+        'Rejected'
+      ];
+    }
+
     function isValidOrder(data) {
       let allowed = [
         'orderNumber', 'userId', 'customer', 'items', 'deliveryZone',
-        'paymentMethod', 'notes', 'subtotalUgx', 'deliveryFeeUgx',
+        'paymentMethod', 'paymentReference', 'paymentStatus', 'promoCode',
+        'notes', 'subtotalUgx', 'discountUgx', 'deliveryFeeUgx',
         'totalUgx', 'status', 'createdAt', 'updatedAt'
       ];
       return hasOnlyAllowedFields(allowed) &&
-        hasRequiredFields(['orderNumber', 'items', 'totalUgx', 'customer', 'status', 'createdAt']) &&
-        isValidStringValue(data.orderNumber, 3, 64) &&
+        hasRequiredFields([
+          'orderNumber', 'items', 'totalUgx', 'customer',
+          'status', 'paymentStatus', 'createdAt'
+        ]) &&
+        data.orderNumber is string &&
+        data.orderNumber.size() >= 6 &&
+        data.orderNumber.size() <= 30 &&
         (!('userId' in data) || data.userId == null || isValidStringValue(data.userId, 1, 128)) &&
         isValidCustomerMap(data.customer) &&
-        isValidList(data.items, 1, 50) &&
+        data.items is list &&
+        data.items.size() > 0 &&
+        data.items.size() <= 50 &&
         (!('deliveryZone' in data) || data.deliveryZone == null || (data.deliveryZone is map && data.deliveryZone.keys().size() <= 10)) &&
         isValidOptionalStringField(data, 'paymentMethod', 0, 100) &&
+        isValidOptionalStringField(data, 'paymentReference', 0, 120) &&
+        isValidPaymentStatus(data.paymentStatus) &&
+        isValidOptionalStringField(data, 'promoCode', 0, 40) &&
         isValidOptionalStringField(data, 'notes', 0, 1000) &&
         isValidOptionalNumberField(data, 'subtotalUgx', 0, 1000000000) &&
+        isValidOptionalNumberField(data, 'discountUgx', 0, 1000000000) &&
         isValidOptionalNumberField(data, 'deliveryFeeUgx', 0, 10000000) &&
-        (data.totalUgx is number && data.totalUgx >= 0 && data.totalUgx <= 1000000000) &&
+        (data.totalUgx is number && data.totalUgx > 0 && data.totalUgx <= 1000000000) &&
         isValidOrderStatus(data.status) &&
         data.createdAt is timestamp &&
         isValidOptionalTimestampField(data, 'updatedAt');
@@ -384,9 +489,28 @@ service cloud.firestore {
         isValidOptionalTimestampField(data, 'updatedAt');
     }
 
+    function isValidMessage(data) {
+      let allowed = [
+        'name', 'phone', 'email', 'subject', 'message',
+        'read', 'createdAt', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(['name', 'message', 'read', 'createdAt']) &&
+        isValidStringValue(data.name, 1, 120) &&
+        isValidOptionalStringField(data, 'phone', 0, 60) &&
+        (!('email' in data) || data.email == '' || (isValidEmail(data.email) && data.email.size() <= 120)) &&
+        isValidOptionalStringField(data, 'subject', 0, 140) &&
+        isValidStringValue(data.message, 1, 2000) &&
+        data.read is bool &&
+        data.createdAt is timestamp &&
+        isValidOptionalTimestampField(data, 'updatedAt');
+    }
+
     function isValidNewsletter(data) {
       return hasOnlyAllowedFields(['email', 'createdAt']) &&
         hasRequiredFields(['email', 'createdAt']) &&
+        data.email is string &&
+        data.email.size() <= 160 &&
         isValidEmail(data.email) &&
         data.createdAt is timestamp;
     }
@@ -433,6 +557,16 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Public blog posts
+    match /blog/{postId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidBlogPost(request.resource.data);
+      allow update: if isAdmin() &&
+        isValidBlogPost(request.resource.data) &&
+        (!('createdAt' in resource.data) || areImmutableFieldsUnchanged(['createdAt']));
+      allow delete: if isAdmin();
+    }
+
     // User profiles (PII protected; strict non-admin RBAC lockdown)
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
@@ -451,20 +585,15 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Orders (guest or signed-in create; owner or admin read; admin update/delete)
+    // Orders (guest or signed-in create; owner or admin get/list; admin update/delete)
     match /orders/{orderId} {
-      allow read: if isAdmin() ||
-        (isAuthenticated() &&
-          resource.data.userId != null &&
-          resource.data.userId == request.auth.uid);
+      allow get, list: if isAdmin() ||
+        (request.auth != null && resource.data.userId == request.auth.uid);
       allow create: if isValidOrder(request.resource.data) &&
         request.resource.data.status == 'Pending' &&
+        request.resource.data.paymentStatus in ['Pending Verification', 'Awaiting Payment'] &&
         request.resource.data.createdAt == request.time &&
-        (
-          !('userId' in request.resource.data) ||
-          request.resource.data.userId == null ||
-          (isAuthenticated() && request.resource.data.userId == request.auth.uid)
-        );
+        request.resource.data.userId == (request.auth != null ? request.auth.uid : null);
       allow update: if isAdmin() &&
         isValidOrder(request.resource.data) &&
         areImmutableFieldsUnchanged(['orderNumber', 'userId', 'createdAt']);
@@ -480,6 +609,18 @@ service cloud.firestore {
       allow update: if isAdmin() &&
         isValidRepair(request.resource.data) &&
         areImmutableFieldsUnchanged(['ticketId', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    // Customer contact messages (public create; admin read/update/delete)
+    match /messages/{messageId} {
+      allow read: if isAdmin();
+      allow create: if isValidMessage(request.resource.data) &&
+        request.resource.data.read == false &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isAdmin() &&
+        isValidMessage(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']);
       allow delete: if isAdmin();
     }
 

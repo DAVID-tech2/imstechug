@@ -2,24 +2,21 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
+  Copy,
   CreditCard,
   MapPin,
   MessageCircle,
+  Printer,
   ShieldCheck,
   ShoppingBag,
-  Smartphone
+  Tag,
+  Truck,
+  User
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { useStore } from '../context/StoreContext.jsx';
 import { buildWhatsAppLink, formatUGX, generateOrderNumber } from '../utils/format.js';
-
-const PAYMENT_METHODS = [
-  { id: 'MTN Mobile Money', desc: 'Pay via MTN MoMo & share reference on WhatsApp', badge: 'MTN' },
-  { id: 'Airtel Money', desc: 'Pay via Airtel Money & share reference on WhatsApp', badge: 'Airtel' },
-  { id: 'Card Payment', desc: 'Visa / Mastercard payment link confirmed on WhatsApp', badge: 'Card' },
-  { id: 'WhatsApp Order Confirmation', desc: 'Place order now & confirm payment on WhatsApp', badge: 'WA' }
-];
 
 export default function Checkout() {
   const { user, profile } = useAuth();
@@ -28,85 +25,100 @@ export default function Checkout() {
 
   const zones = settings.deliveryZones || [];
   const defaultZone = zones.find((z) => z.isDefault) || zones[0];
+  const payments = settings.payments || {};
 
   const [name, setName] = useState(profile?.name || user?.displayName || '');
   const [phone, setPhone] = useState(profile?.phone || '');
   const [email, setEmail] = useState(profile?.email || user?.email || '');
-  const [zoneId, setZoneId] = useState(defaultZone?.id || 'kampala-central');
   const [address, setAddress] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('MTN Mobile Money');
-  const [notes, setNotes] = useState('');
+  const [zoneId, setZoneId] = useState(defaultZone?.id || 'pickup');
+  const [paymentMethod, setPaymentMethod] = useState('MTN MoMo');
+  const [paymentReference, setPaymentReference] = useState('');
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [receipt, setReceipt] = useState(null);
 
   const selectedZone = zones.find((z) => z.id === zoneId) || defaultZone;
-  const deliveryFeeUgx = Number(selectedZone?.feeUgx || 0);
-  const totalUgx = subtotalUgx + deliveryFeeUgx;
+  const discountUgx = appliedPromo
+    ? Math.round((subtotalUgx * Number(appliedPromo.discountPercent || 0)) / 100)
+    : 0;
+  const deliveryFeeUgx =
+    selectedZone?.freeOverUgx && subtotalUgx >= Number(selectedZone.freeOverUgx)
+      ? 0
+      : Number(selectedZone?.feeUgx || 0);
+  const totalUgx = Math.max(0, subtotalUgx - discountUgx + deliveryFeeUgx);
 
-  function buildOrderWhatsAppMessage(order) {
-    const lines = [
-      `Hello *IMSTECH*! I would like to confirm my order:`,
-      ``,
-      `*Order ID:* ${order.orderNumber}`,
-      `*Customer:* ${order.customer.name}`,
-      `*Phone:* ${order.customer.phone}`,
-      `*Delivery Area:* ${order.deliveryZone?.name || 'Kampala'}`,
-      `*Address/Note:* ${order.customer.address}`,
-      `*Payment Method:* ${order.paymentMethod}`,
-      ``,
-      `*Items:*`,
-      ...order.items.map(
-        (item) => `• ${item.name} × ${item.qty} — ${formatUGX(item.priceUgx * item.qty)}`
-      ),
-      ``,
-      `*Subtotal:* ${formatUGX(order.subtotalUgx)}`,
-      `*Delivery:* ${formatUGX(order.deliveryFeeUgx)}`,
-      `*Total:* ${formatUGX(order.totalUgx)}`
-    ];
-    if (order.notes) {
-      lines.push(``, `*Notes:* ${order.notes}`);
+  function applyPromoCode() {
+    const code = promoInput.trim().toUpperCase();
+    if (!code) return;
+    const match = (settings.promoCodes || []).find(
+      (p) => p.active !== false && String(p.code || '').toUpperCase() === code
+    );
+    if (!match) {
+      showToast('Invalid or expired promo code.', 'error');
+      return;
     }
-    return lines.join('\n');
+    if (subtotalUgx < Number(match.minOrderUgx || 0)) {
+      showToast(`Minimum order for ${match.code} is ${formatUGX(match.minOrderUgx)}.`, 'error');
+      return;
+    }
+    setAppliedPromo(match);
+    showToast(`Promo ${match.code} applied (${match.discountPercent}% off)!`);
+  }
+
+  function copyCode(text, label) {
+    navigator.clipboard?.writeText(String(text || '')).catch(() => {});
+    showToast(`Copied ${label}`);
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
     if (items.length === 0) return;
 
+    if (paymentMethod !== 'Card on Pickup' && !paymentReference.trim()) {
+      showToast('Please enter your Mobile Money Transaction ID / Reference.', 'error');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const orderNumber = generateOrderNumber();
-      const orderPayload = {
+      const paymentStatus =
+        paymentMethod === 'Card on Pickup' ? 'Awaiting Payment' : 'Pending Verification';
+
+      const created = await createOrder({
         orderNumber,
         userId: user?.uid || null,
         customer: {
           name: name.trim(),
           phone: phone.trim(),
           email: email.trim(),
-          address: address.trim() || selectedZone?.name || 'Kampala, Uganda'
+          address: address.trim() || selectedZone?.name || settings.location || 'Kampala, Uganda'
         },
         items: items.map((i) => ({
           productId: i.productId,
           sku: i.sku || '',
           name: i.name,
+          variant: i.variant || '',
           priceUgx: Number(i.priceUgx),
           qty: Number(i.qty),
           image: i.image || ''
         })),
         deliveryZone: selectedZone,
         paymentMethod,
-        notes: notes.trim(),
+        paymentReference: paymentReference.trim(),
+        paymentStatus,
+        promoCode: appliedPromo?.code || '',
         subtotalUgx,
+        discountUgx,
         deliveryFeeUgx,
         totalUgx
-      };
+      });
 
-      const created = await createOrder(orderPayload);
-      const waUrl = buildWhatsAppLink(buildOrderWhatsAppMessage(created), settings.whatsappDigits);
-      setReceipt({ ...created, waUrl });
+      setReceipt(created);
       clearCart();
-      showToast(`Order ${orderNumber} created!`);
-      window.open(waUrl, '_blank', 'noopener,noreferrer');
+      showToast(`Order ${orderNumber} placed!`);
     } catch (err) {
       showToast(err.message || 'Could not place order. Please try again.', 'error');
     } finally {
@@ -115,28 +127,60 @@ export default function Checkout() {
   }
 
   if (receipt) {
+    const waText = `Hello ${settings.brandName || 'IMSTECH'}! I just placed order *${receipt.orderNumber}* for *${formatUGX(receipt.totalUgx)}* via *${receipt.paymentMethod}*${receipt.paymentReference ? ` (Tx Ref: ${receipt.paymentReference})` : ''}. Please confirm.`;
+    const waUrl = buildWhatsAppLink(waText, settings.whatsappDigits);
+
     return (
       <div className="max-w-2xl mx-auto px-4 py-12">
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-xl p-6 sm:p-8 space-y-6">
+        <div className="bg-white rounded-3xl border border-slate-200 shadow-xl p-6 sm:p-8 print-only-full space-y-6">
           <div className="text-center pb-5 border-b border-slate-200">
-            <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+            <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-3 no-print">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <p className="text-xs font-bold uppercase tracking-widest text-[#0057FF]">IMSTECH Order Confirmed</p>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#040E33] mt-1">{receipt.orderNumber}</h1>
-            <p className="text-sm text-slate-600 mt-1">
-              Your order has been saved. Complete confirmation with our team on WhatsApp.
+            <p className="text-xs font-bold uppercase tracking-widest text-[#0057FF]">
+              {settings.brandName || 'IMSTECH'} Order Receipt
+            </p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#040E33] mt-1 font-mono">
+              {receipt.orderNumber}
+            </h1>
+            <p className="text-xs font-bold text-slate-500 mt-1.5">
+              <span className="text-amber-600">{receipt.paymentStatus}</span> · <span>{receipt.status || 'Pending'}</span>
             </p>
           </div>
 
-          <div className="space-y-2 text-sm">
-            {receipt.items.map((item) => (
-              <div key={item.productId} className="flex justify-between gap-3">
+          <div className="grid sm:grid-cols-2 gap-3 text-sm bg-slate-50 rounded-2xl p-4 border border-slate-200">
+            <div>
+              <p className="text-[11px] font-bold uppercase text-slate-400">Customer</p>
+              <p className="font-bold text-[#040E33]">{receipt.customer?.name}</p>
+            </div>
+            <div>
+              <p className="text-[11px] font-bold uppercase text-slate-400">Phone</p>
+              <p className="font-bold text-[#040E33]">{receipt.customer?.phone}</p>
+            </div>
+            <div>
+              <p className="text-[11px] font-bold uppercase text-slate-400">Delivery Zone</p>
+              <p className="font-semibold text-[#040E33]">{receipt.deliveryZone?.name}</p>
+            </div>
+            <div>
+              <p className="text-[11px] font-bold uppercase text-slate-400">Payment Method</p>
+              <p className="font-semibold text-[#040E33]">{receipt.paymentMethod}</p>
+            </div>
+            {receipt.paymentReference && (
+              <div className="sm:col-span-2 pt-2 border-t border-slate-200">
+                <p className="text-[11px] font-bold uppercase text-slate-400">Tx Ref / Transaction ID</p>
+                <p className="font-mono font-extrabold text-[#040E33] text-base">{receipt.paymentReference}</p>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2.5 text-sm">
+            {receipt.items?.map((item) => (
+              <div key={item.productId} className="flex justify-between gap-3 py-1 border-b border-slate-100 last:border-0">
                 <span className="text-slate-700">
-                  {item.name} <span className="text-slate-400">× {item.qty}</span>
+                  {item.name} {item.variant ? `(${item.variant})` : ''} <span className="text-slate-400">× {item.qty}</span>
                 </span>
                 <span className="font-bold text-[#040E33] shrink-0">
-                  {formatUGX(item.priceUgx * item.qty)}
+                  {formatUGX(Number(item.priceUgx) * Number(item.qty))}
                 </span>
               </div>
             ))}
@@ -144,35 +188,49 @@ export default function Checkout() {
 
           <div className="bg-slate-50 rounded-2xl p-4 space-y-1.5 text-sm border border-slate-200">
             <div className="flex justify-between">
-              <span className="text-slate-600">Delivery Area</span>
-              <span className="font-semibold text-[#040E33]">{receipt.deliveryZone?.name}</span>
+              <span className="text-slate-600">Subtotal</span>
+              <span className="font-bold">{formatUGX(receipt.subtotalUgx)}</span>
             </div>
+            {Number(receipt.discountUgx || 0) > 0 && (
+              <div className="flex justify-between text-emerald-700 font-semibold">
+                <span>Discount {receipt.promoCode ? `(${receipt.promoCode})` : ''}</span>
+                <span>−{formatUGX(receipt.discountUgx)}</span>
+              </div>
+            )}
             <div className="flex justify-between">
-              <span className="text-slate-600">Payment Method</span>
-              <span className="font-semibold text-[#040E33]">{receipt.paymentMethod}</span>
+              <span className="text-slate-600">Delivery</span>
+              <span className="font-bold">
+                {Number(receipt.deliveryFeeUgx || 0) === 0 ? 'FREE' : formatUGX(receipt.deliveryFeeUgx)}
+              </span>
             </div>
-            <div className="flex justify-between pt-2 border-t border-slate-200 text-base">
-              <span className="font-bold text-[#040E33]">Total</span>
+            <div className="flex justify-between pt-2 border-t border-slate-200 text-lg">
+              <span className="font-extrabold text-[#040E33]">Total</span>
               <span className="font-extrabold text-[#0057FF]">{formatUGX(receipt.totalUgx)}</span>
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="grid sm:grid-cols-3 gap-2.5 no-print">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center justify-center gap-2 py-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-[#040E33] font-bold text-xs sm:text-sm cursor-pointer"
+            >
+              <Printer className="w-4 h-4" /> Print Receipt
+            </button>
+            <Link
+              to={`/track?order=${encodeURIComponent(receipt.orderNumber)}`}
+              className="inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-[#0057FF] hover:bg-[#0044CC] text-white font-bold text-xs sm:text-sm"
+            >
+              <Truck className="w-4 h-4" /> Track Order
+            </Link>
             <a
-              href={receipt.waUrl}
+              href={waUrl}
               target="_blank"
               rel="noreferrer"
-              className="flex-1 inline-flex items-center justify-center gap-2 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm transition"
+              className="inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm"
             >
-              <MessageCircle className="w-5 h-5" />
-              Open WhatsApp Order Handoff
+              <MessageCircle className="w-4 h-4" /> WhatsApp
             </a>
-            <Link
-              to="/shop"
-              className="px-6 py-3.5 rounded-xl border border-slate-200 text-[#040E33] font-bold text-sm text-center hover:bg-slate-50"
-            >
-              Continue Shopping
-            </Link>
           </div>
         </div>
       </div>
@@ -195,24 +253,34 @@ export default function Checkout() {
     );
   }
 
+  const mtnCode = payments.mtnCode || 'IMSTECH-MTN';
+  const mtnName = payments.mtnName || 'IMSTECH Uganda';
+  const airtelCode = payments.airtelCode || 'IMSTECH-AIRTEL';
+  const airtelName = payments.airtelName || 'IMSTECH Uganda';
+
   return (
     <div>
       <section className="hero-mesh text-white py-10 px-4">
         <div className="max-w-7xl mx-auto">
           <h1 className="text-3xl font-extrabold">Checkout</h1>
           <p className="text-sm text-white/80 mt-1">
-            Fast nationwide Uganda delivery · Confirm securely via WhatsApp ({settings.phone})
+            Guest &amp; account checkout · Manual Mobile Money verification · Instant printable receipt
           </p>
         </div>
       </section>
 
       <form onSubmit={handleSubmit} className="max-w-7xl mx-auto px-4 py-8 grid lg:grid-cols-12 gap-6">
+        {/* Left 3-Step Form */}
         <div className="lg:col-span-7 space-y-6">
-          {/* Customer Details */}
+          {/* Step 1: Contact Info */}
           <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
-            <h2 className="font-extrabold text-lg text-[#040E33] flex items-center gap-2">
-              <Smartphone className="w-5 h-5 text-[#0057FF]" /> Customer Details
-            </h2>
+            <div className="flex items-center gap-2.5">
+              <span className="w-7 h-7 rounded-full bg-[#0057FF] text-white text-xs font-extrabold flex items-center justify-center">1</span>
+              <h2 className="font-extrabold text-lg text-[#040E33] flex items-center gap-2">
+                <User className="w-4 h-4 text-[#0057FF]" /> Contact Information
+              </h2>
+            </div>
+
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Full Name *</label>
@@ -220,7 +288,7 @@ export default function Checkout() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. David Mukasa"
+                  placeholder="Enter your full name"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#0057FF]"
                 />
               </div>
@@ -235,113 +303,183 @@ export default function Checkout() {
                 />
               </div>
             </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Email (optional)</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#0057FF]"
-              />
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Email (optional)</label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your email"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#0057FF]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Delivery Address / Notes</label>
+                <input
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Optional for pickup, landmark for delivery"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#0057FF]"
+                />
+              </div>
             </div>
           </div>
 
-          {/* Delivery Region */}
+          {/* Step 2: Delivery Zone Radio Cards */}
           <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
-            <h2 className="font-extrabold text-lg text-[#040E33] flex items-center gap-2">
-              <MapPin className="w-5 h-5 text-[#0057FF]" /> Delivery Area (Nationwide Uganda)
-            </h2>
-            <select
-              value={zoneId}
-              onChange={(e) => setZoneId(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:border-[#0057FF]"
-            >
-              {zones.map((z) => (
-                <option key={z.id} value={z.id}>
-                  {z.name} — {formatUGX(z.feeUgx)} ({z.eta})
-                </option>
-              ))}
-            </select>
-            <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Exact Address / Landmark *</label>
-              <input
-                required
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="e.g. Ntinda Complex, Stage B / Mbarara High Street"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#0057FF]"
-              />
+            <div className="flex items-center gap-2.5">
+              <span className="w-7 h-7 rounded-full bg-[#0057FF] text-white text-xs font-extrabold flex items-center justify-center">2</span>
+              <h2 className="font-extrabold text-lg text-[#040E33] flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-[#0057FF]" /> Delivery Zone
+              </h2>
+            </div>
+
+            <div className="space-y-2.5">
+              {zones.map((z) => {
+                const isFree =
+                  Number(z.feeUgx || 0) === 0 ||
+                  (Number(z.freeOverUgx || 0) > 0 && subtotalUgx >= Number(z.freeOverUgx));
+                const active = zoneId === z.id;
+                return (
+                  <label
+                    key={z.id}
+                    className={`flex items-center justify-between gap-3 p-3.5 rounded-2xl border-2 cursor-pointer transition ${
+                      active ? 'border-[#0057FF] bg-blue-50/70' : 'border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="radio"
+                        name="deliveryZone"
+                        checked={active}
+                        onChange={() => setZoneId(z.id)}
+                        className="accent-[#0057FF]"
+                      />
+                      <div>
+                        <p className="font-bold text-sm text-[#040E33]">{z.name}</p>
+                        <p className="text-xs text-slate-500">
+                          {z.eta}
+                          {Number(z.freeOverUgx || 0) > 0 && !isFree
+                            ? ` · Free over ${formatUGX(z.freeOverUgx)}`
+                            : ''}
+                        </p>
+                      </div>
+                    </div>
+                    <span className={`text-sm font-extrabold shrink-0 ${isFree ? 'text-emerald-600' : 'text-[#040E33]'}`}>
+                      {isFree ? 'FREE' : formatUGX(z.feeUgx)}
+                    </span>
+                  </label>
+                );
+              })}
             </div>
           </div>
 
-          {/* Payment Method */}
+          {/* Step 3: Payment Method (Manual Admin Verification) */}
           <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
-            <h2 className="font-extrabold text-lg text-[#040E33] flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-[#0057FF]" /> Payment Method
-            </h2>
-            <div className="grid sm:grid-cols-2 gap-3">
-              {PAYMENT_METHODS.map((pm) => (
+            <div className="flex items-center gap-2.5">
+              <span className="w-7 h-7 rounded-full bg-[#0057FF] text-white text-xs font-extrabold flex items-center justify-center">3</span>
+              <h2 className="font-extrabold text-lg text-[#040E33] flex items-center gap-2">
+                <CreditCard className="w-4 h-4 text-[#0057FF]" /> Payment Method
+              </h2>
+            </div>
+
+            <div className="grid sm:grid-cols-3 gap-3">
+              {[
+                { id: 'MTN MoMo', label: 'MTN MoMo', badge: 'MTN', cls: 'bg-[#FFCB05] text-[#040E33]' },
+                { id: 'Airtel Money', label: 'Airtel Money', badge: 'Airtel', cls: 'bg-[#E60000] text-white' },
+                { id: 'Card on Pickup', label: 'Card on Pickup', badge: 'Card', cls: 'bg-[#1434CB] text-white' }
+              ].map((pm) => (
                 <button
                   key={pm.id}
                   type="button"
                   onClick={() => setPaymentMethod(pm.id)}
-                  className={`text-left p-3.5 rounded-2xl border-2 transition cursor-pointer ${
+                  className={`p-3.5 rounded-2xl border-2 text-left transition cursor-pointer ${
                     paymentMethod === pm.id
                       ? 'border-[#0057FF] bg-blue-50/70'
                       : 'border-slate-200 hover:border-slate-300'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-sm text-[#040E33]">{pm.id}</span>
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${
-                        pm.badge === 'MTN'
-                          ? 'bg-[#FFCB05] text-[#040E33]'
-                          : pm.badge === 'Airtel'
-                            ? 'bg-[#E60000] text-white'
-                            : pm.badge === 'Card'
-                              ? 'bg-[#1434CB] text-white'
-                              : 'bg-emerald-500 text-white'
-                      }`}
-                    >
-                      {pm.badge}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-1">{pm.desc}</p>
+                  <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-extrabold mb-1.5 ${pm.cls}`}>
+                    {pm.badge}
+                  </span>
+                  <p className="font-bold text-sm text-[#040E33]">{pm.label}</p>
                 </button>
               ))}
             </div>
 
-            {paymentMethod === 'MTN Mobile Money' && (
-              <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
-                <strong>MTN MoMo:</strong> {settings.mtnMomoNumber} — We will share the exact payment prompt/confirmation on WhatsApp.
-              </div>
-            )}
-            {paymentMethod === 'Airtel Money' && (
-              <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-900">
-                <strong>Airtel Money:</strong> {settings.airtelMoneyNumber} — We will share the exact payment prompt/confirmation on WhatsApp.
+            {paymentMethod === 'MTN MoMo' && (
+              <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 space-y-2 text-xs text-amber-950">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-bold text-sm">MTN MoMo Merchant Code</p>
+                    <p className="font-mono font-extrabold text-base text-[#040E33] mt-0.5">{mtnCode}</p>
+                    <p className="text-amber-800">{mtnName}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => copyCode(mtnCode, 'MTN MoMo code')}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" /> Copy Code
+                  </button>
+                </div>
+                <p className="text-amber-900">
+                  Dial <strong>*165*3#</strong> → Enter Merchant Code → Amount <strong>{formatUGX(totalUgx)}</strong> → Enter PIN. Then paste your Transaction ID below.
+                </p>
               </div>
             )}
 
-            <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Order Notes (optional)</label>
-              <textarea
-                rows={2}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Preferred color, delivery time, or extra instructions..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#0057FF]"
-              />
-            </div>
+            {paymentMethod === 'Airtel Money' && (
+              <div className="rounded-2xl bg-rose-50 border border-rose-200 p-4 space-y-2 text-xs text-rose-950">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-bold text-sm">Airtel Money Merchant Code</p>
+                    <p className="font-mono font-extrabold text-base text-[#040E33] mt-0.5">{airtelCode}</p>
+                    <p className="text-rose-800">{airtelName}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => copyCode(airtelCode, 'Airtel Money code')}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" /> Copy Code
+                  </button>
+                </div>
+                <p className="text-rose-900">
+                  Dial <strong>*185*9#</strong> → Enter Merchant Code → Amount <strong>{formatUGX(totalUgx)}</strong> → Enter PIN. Then paste your Transaction ID below.
+                </p>
+              </div>
+            )}
+
+            {paymentMethod === 'Card on Pickup' && (
+              <div className="rounded-2xl bg-blue-50 border border-blue-200 p-4 text-xs text-blue-950">
+                {payments.cardNote || 'Pay by Visa / Mastercard or Cash when picking up at our Kampala store.'}
+              </div>
+            )}
+
+            {paymentMethod !== 'Card on Pickup' && (
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Transaction ID / Reference *
+                </label>
+                <input
+                  required
+                  value={paymentReference}
+                  onChange={(e) => setPaymentReference(e.target.value)}
+                  placeholder="Paste your Mobile Money Tx ID / Reference"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm focus:outline-none focus:border-[#0057FF]"
+                />
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Order Summary */}
+        {/* Sticky Order Summary */}
         <aside className="lg:col-span-5">
           <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm sticky top-28 space-y-4">
             <h2 className="font-extrabold text-lg text-[#040E33]">Order Summary</h2>
-            <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
+            <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
               {items.map((item) => (
                 <div key={item.productId} className="flex items-center gap-3">
                   <img
@@ -351,23 +489,60 @@ export default function Checkout() {
                   />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-bold text-[#040E33] line-clamp-1">{item.name}</p>
-                    <p className="text-xs text-slate-500">Qty: {item.qty}</p>
+                    <p className="text-xs text-slate-500">
+                      {item.variant ? `${item.variant} · ` : ''}Qty: {item.qty}
+                    </p>
                   </div>
                   <p className="text-sm font-bold text-[#040E33] shrink-0">
-                    {formatUGX(item.priceUgx * item.qty)}
+                    {formatUGX(Number(item.priceUgx) * Number(item.qty))}
                   </p>
                 </div>
               ))}
             </div>
 
-            <div className="pt-4 border-t border-slate-200 space-y-2 text-sm">
+            {/* Promo Code */}
+            <div className="pt-3 border-t border-slate-200">
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Tag className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+                  <input
+                    value={promoInput}
+                    onChange={(e) => setPromoInput(e.target.value)}
+                    placeholder="Promo code (e.g. SAVE10)"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs uppercase font-bold focus:outline-none focus:border-[#0057FF]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={applyPromoCode}
+                  className="px-4 py-2 rounded-xl bg-[#040E33] hover:bg-[#0057FF] text-white text-xs font-bold cursor-pointer transition"
+                >
+                  Apply
+                </button>
+              </div>
+              {appliedPromo && (
+                <p className="text-xs text-emerald-700 font-semibold mt-1.5">
+                  Applied {appliedPromo.code} ({appliedPromo.discountPercent}% off)
+                </p>
+              )}
+            </div>
+
+            <div className="pt-3 border-t border-slate-200 space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-slate-600">Subtotal</span>
                 <span className="font-bold">{formatUGX(subtotalUgx)}</span>
               </div>
+              {discountUgx > 0 && (
+                <div className="flex justify-between text-emerald-700 font-semibold">
+                  <span>Discount</span>
+                  <span>−{formatUGX(discountUgx)}</span>
+                </div>
+              )}
               <div className="flex justify-between">
-                <span className="text-slate-600">Delivery ({selectedZone?.eta})</span>
-                <span className="font-bold">{formatUGX(deliveryFeeUgx)}</span>
+                <span className="text-slate-600">Delivery</span>
+                <span className={`font-bold ${deliveryFeeUgx === 0 ? 'text-emerald-600' : ''}`}>
+                  {deliveryFeeUgx === 0 ? 'FREE' : formatUGX(deliveryFeeUgx)}
+                </span>
               </div>
               <div className="flex justify-between pt-2 border-t border-slate-200 text-lg">
                 <span className="font-extrabold text-[#040E33]">Total</span>
@@ -378,15 +553,14 @@ export default function Checkout() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:bg-slate-300 text-white font-bold text-sm shadow-lg shadow-emerald-900/20 transition cursor-pointer"
+              className="w-full py-3.5 rounded-xl bg-[#0057FF] hover:bg-[#0044CC] disabled:bg-slate-300 text-white font-bold text-sm shadow-lg shadow-[#0057FF]/25 transition cursor-pointer"
             >
-              <MessageCircle className="w-5 h-5" />
-              {submitting ? 'Saving Order...' : 'Place Order & Confirm on WhatsApp'}
+              {submitting ? 'Placing Order...' : `Place Order · ${formatUGX(totalUgx)}`}
             </button>
 
             <p className="text-[11px] text-slate-500 flex items-center justify-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-[#0057FF]" />
-              Order logged to IMSTECH &amp; handed off to +256 755 517 915
+              Manual Mobile Money verification by IMSTECH team
             </p>
           </div>
         </aside>

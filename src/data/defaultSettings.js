@@ -5,6 +5,7 @@ export const DEFAULT_SETTINGS = {
   announcementCtaText: 'Shop Now',
   announcementCtaLink: '/deals',
   announcementEnabled: true,
+  freeDeliveryThresholdUgx: 1500000,
   heroEyebrow: 'TECHNOLOGY WITHOUT LIMITS',
   heroTitle: 'IMSTECH. Smart Tech. Limitless Possibilities.',
   heroSubtitle: 'Genuine smartphones, laptops, audio, gaming, smart home, wearables, cameras & drones delivered across Uganda.',
@@ -13,27 +14,118 @@ export const DEFAULT_SETTINGS = {
   phone: '+256 755 517 915',
   whatsappDigits: '256755517915',
   location: 'Kampala, Uganda',
+  hours: 'Mon – Sat: 8:30 AM – 7:30 PM | Sun: 11:00 AM – 5:00 PM',
+  socials: {
+    instagram: 'https://instagram.com/imstechug',
+    facebook: 'https://facebook.com/imstechug',
+    tiktok: 'https://tiktok.com/@imstechug',
+    x: 'https://x.com/imstechug'
+  },
+  aboutCopy:
+    'IMSTECH is Uganda’s trusted destination for genuine smartphones, laptops, audio, gaming, smart home gear, cameras, drones, and accessories — backed by warranty and fast nationwide delivery.',
+  showroomPhotos: [
+    'https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1000&q=80',
+    'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1000&q=80'
+  ],
   deliveryNote: 'Same-day dispatch in Kampala. 24–48 hour nationwide courier delivery across Uganda.',
   flashDealTitle: 'Flash Deals',
   flashDealSubtitle: 'Limited-time offers on genuine flagship tech.',
   flashDealEndsAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000 + 8 * 60 * 60 * 1000 + 34 * 60 * 1000).toISOString(),
+  payments: {
+    mtnCode: 'IMSTECH-MTN',
+    mtnName: 'IMSTECH Uganda',
+    mtnPhone: '+256 755 517 915',
+    airtelCode: 'IMSTECH-AIRTEL',
+    airtelName: 'IMSTECH Uganda',
+    airtelPhone: '+256 755 517 915',
+    cardNote: 'Pay by Visa / Mastercard or Cash when picking up at our Kampala store.'
+  },
   mtnMomoNumber: '+256 755 517 915 (IMSTECH)',
   airtelMoneyNumber: '+256 755 517 915 (IMSTECH)',
   deliveryZones: [
-    { id: 'kampala-central', name: 'Kampala Central / CBD Dispatch', feeUgx: 10000, eta: 'Same-day (2–4 hrs)', isDefault: true },
-    { id: 'greater-kampala', name: 'Greater Kampala (Wakiso, Kira, Mukono, Entebbe)', feeUgx: 15000, eta: 'Same / Next day' },
-    { id: 'jinja-central', name: 'Jinja / Lugazi / Iganga / Central Corridor', feeUgx: 20000, eta: 'Next day' },
-    { id: 'western-ug', name: 'Mbarara / Kabale / Fort Portal / Hoima', feeUgx: 25000, eta: '24–48 hrs' },
-    { id: 'northern-eastern', name: 'Gulu / Lira / Mbale / Soroti / Arua', feeUgx: 25000, eta: '24–48 hrs' },
-    { id: 'pickup', name: 'Kampala Store Pickup (Verify on WhatsApp)', feeUgx: 0, eta: 'Ready in 1 hr' }
+    {
+      id: 'pickup',
+      name: 'In-Store Pickup (Kampala, Uganda)',
+      feeUgx: 0,
+      eta: 'Ready in 1 hr',
+      freeOverUgx: 0,
+      isDefault: true
+    },
+    {
+      id: 'kampala-central',
+      name: 'Kampala Central / CBD Dispatch',
+      feeUgx: 10000,
+      eta: 'Same-day (2–4 hrs)',
+      freeOverUgx: 1500000
+    },
+    {
+      id: 'greater-kampala',
+      name: 'Greater Kampala (Wakiso, Kira, Mukono, Entebbe)',
+      feeUgx: 15000,
+      eta: 'Same / Next day',
+      freeOverUgx: 2000000
+    },
+    {
+      id: 'jinja-central',
+      name: 'Jinja / Lugazi / Iganga / Central Corridor',
+      feeUgx: 20000,
+      eta: 'Next day',
+      freeOverUgx: 0
+    },
+    {
+      id: 'upcountry-ug',
+      name: 'Upcountry Courier (Mbarara, Gulu, Lira, Mbale, Fort Portal, Arua)',
+      feeUgx: 25000,
+      eta: '24–48 hrs',
+      freeOverUgx: 0
+    }
+  ],
+  promoCodes: [
+    { code: 'SAVE10', discountPercent: 10, minOrderUgx: 100000, active: true },
+    { code: 'VIP15', discountPercent: 15, minOrderUgx: 250000, active: true }
+  ],
+  heroSlides: [
+    {
+      id: 'slide-1',
+      eyebrow: 'TECHNOLOGY WITHOUT LIMITS',
+      title: 'IMSTECH. Smart Tech. Limitless Possibilities.',
+      subtitle: 'Genuine smartphones, laptops, audio, gaming, smart home, wearables, cameras & drones delivered across Uganda.',
+      primaryCtaLabel: 'Shop the Collection',
+      primaryCtaLink: '/shop',
+      secondaryCtaLabel: 'Explore Deals',
+      secondaryCtaLink: '/deals',
+      image: 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1200&q=85'
+    }
   ],
   promoBanners: [
     {
       id: 'banner-1',
+      eyebrow: 'WEEKLY SPOTLIGHT',
       title: 'Special Deals This Week',
-      subtitle: 'Save up to 35% on selected audio, wearables, and flagship smartphones.',
+      description: 'Save up to 35% on selected audio, wearables, and flagship smartphones.',
       ctaText: 'Explore Deals',
       ctaLink: '/deals',
+      image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80',
+      active: true
+    },
+    {
+      id: 'banner-2',
+      eyebrow: 'POWERFUL LAPTOPS',
+      title: 'Work & Create Anywhere',
+      description: 'MacBook Air M3, Dell XPS, and HP Spectre ultrabooks in stock.',
+      ctaText: 'Shop Laptops',
+      ctaLink: '/shop?category=laptops',
+      image: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=900&q=80',
+      active: true
+    },
+    {
+      id: 'banner-3',
+      eyebrow: 'DEVICE SUPPORT',
+      title: 'Need a Quick Repair?',
+      description: 'Submit your device fault online and chat directly with our Kampala technicians.',
+      ctaText: 'Report Issue',
+      ctaLink: '/repair',
+      image: 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=80',
       active: true
     }
   ]
