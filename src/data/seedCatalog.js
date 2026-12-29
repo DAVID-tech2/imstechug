@@ -2288,9 +2288,8 @@ export const SEED_PRODUCTS = [
     "isFlashDeal": false,
     "isNewArrival": false,
     "images": [
-      "https://mobileshop.ug/api/uploads/1706169182295-81kIDX6q9fL._AC_SL1500_.jpg",
-      "https://mobileshop.ug/api/uploads/1706169182384-61nglbmJyuL._AC_SL1080_.jpg",
-      "https://mobileshop.ug/api/uploads/1706169182426-7122f17Sq3L._AC_SL1080_.jpg"
+      "https://images.unsplash.com/photo-1606144042614-b2417e99c4e3?auto=format&fit=crop&w=900&q=85",
+      "https://images.unsplash.com/photo-1592840496694-26d035b52b48?auto=format&fit=crop&w=900&q=85"
     ],
     "highlights": [],
     "specs": {
@@ -2565,9 +2564,8 @@ export const SEED_PRODUCTS = [
     "isFlashDeal": false,
     "isNewArrival": false,
     "images": [
-      "https://mobileshop.ug/api/uploads/1698309792628-81whTB488bL._SL1500_.jpg",
-      "https://mobileshop.ug/api/uploads/1698309792656-61KC7rKQFpL._SL1500_.jpg",
-      "https://mobileshop.ug/api/uploads/1698309792682-81HH1oSpl3L._SL1500_.jpg"
+      "https://images.unsplash.com/photo-1622979135225-d2ba269cf1ac?auto=format&fit=crop&w=900&q=85",
+      "https://images.unsplash.com/photo-1617802690992-15d93263d3a9?auto=format&fit=crop&w=900&q=85"
     ],
     "highlights": [],
     "specs": {
@@ -2595,9 +2593,8 @@ export const SEED_PRODUCTS = [
     "isFlashDeal": false,
     "isNewArrival": false,
     "images": [
-      "https://mobileshop.ug/api/uploads/1759839705108-META%20QUEST%203S.webp",
-      "https://mobileshop.ug/api/uploads/1759839705111-META%20QUEST%203S1.webp",
-      "https://mobileshop.ug/api/uploads/1759839705141-META%20QUEST%203S2.webp"
+      "https://images.unsplash.com/photo-1617802690992-15d93263d3a9?auto=format&fit=crop&w=900&q=85",
+      "https://images.unsplash.com/photo-1622979135225-d2ba269cf1ac?auto=format&fit=crop&w=900&q=85"
     ],
     "highlights": [],
     "specs": {
