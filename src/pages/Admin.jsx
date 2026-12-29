@@ -857,7 +857,7 @@ export default function Admin() {
                 <h1 className="text-2xl font-extrabold">Blog CMS ({blogPosts.length})</h1>
                 <button
                   type="button"
-                  onClick={() => setEditingPost({ title: '', slug: '', excerpt: '', content: '', coverImage: '', status: 'Published' })}
+                  onClick={() => setEditingPost({ title: '', slug: '', tag: 'GUIDE', readTime: '4 min read', excerpt: '', content: '', coverImage: '', status: 'Published' })}
                   className="px-4 py-2 rounded-xl bg-orange-600 text-white text-xs font-bold cursor-pointer"
                 >
                   + New Article
@@ -865,18 +865,28 @@ export default function Admin() {
               </div>
               {editingPost && (
                 <form onSubmit={handleSaveBlog} className="bg-slate-900 border border-orange-600/50 rounded-2xl p-5 space-y-3">
-                  <input required placeholder="Article title" value={editingPost.title} onChange={(e) => setEditingPost({ ...editingPost, title: e.target.value, slug: slugify(e.target.value) })} className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
-                  <input placeholder="Excerpt" value={editingPost.excerpt} onChange={(e) => setEditingPost({ ...editingPost, excerpt: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
-                  <textarea rows={4} placeholder="Full article content..." value={editingPost.content} onChange={(e) => setEditingPost({ ...editingPost, content: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+                  <div className="grid sm:grid-cols-3 gap-2.5">
+                    <input required placeholder="Article title" value={editingPost.title} onChange={(e) => setEditingPost({ ...editingPost, title: e.target.value, slug: editingPost.id ? editingPost.slug : slugify(e.target.value) })} className="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+                    <input placeholder="Tag (e.g. GUIDE)" value={editingPost.tag || ''} onChange={(e) => setEditingPost({ ...editingPost, tag: e.target.value.toUpperCase() })} className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-2.5">
+                    <input placeholder="Read time (e.g. 5 min read)" value={editingPost.readTime || ''} onChange={(e) => setEditingPost({ ...editingPost, readTime: e.target.value })} className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+                    <input placeholder="Cover Image URL" value={editingPost.coverImage || editingPost.image || ''} onChange={(e) => setEditingPost({ ...editingPost, coverImage: e.target.value, image: e.target.value })} className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+                  </div>
+                  <input placeholder="Excerpt" value={editingPost.excerpt || ''} onChange={(e) => setEditingPost({ ...editingPost, excerpt: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+                  <textarea rows={6} placeholder="Full article content (separate paragraphs with a blank line)..." value={editingPost.content || ''} onChange={(e) => setEditingPost({ ...editingPost, content: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
                   <div className="flex flex-wrap gap-2 items-center">
-                    <select value={editingPost.status} onChange={(e) => setEditingPost({ ...editingPost, status: e.target.value })} className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold">
+                    <select value={editingPost.status || 'Published'} onChange={(e) => setEditingPost({ ...editingPost, status: e.target.value })} className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold">
                       <option value="Published">Published</option>
                       <option value="Draft">Draft</option>
                     </select>
-                    <label className="px-3 py-2 rounded-xl bg-slate-800 text-xs font-bold cursor-pointer">
-                      Upload Cover
-                      <input type="file" accept="image/*" className="hidden" onChange={(e) => handleUploadTo(e.target.files?.[0], 'blog', (url) => setEditingPost((prev) => ({ ...prev, coverImage: url })))} />
+                    <label className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer">
+                      {uploading ? 'Uploading...' : 'Upload Cover'}
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => handleUploadTo(e.target.files?.[0], 'blog', (url) => setEditingPost((prev) => ({ ...prev, coverImage: url, image: url })))} />
                     </label>
+                    {(editingPost.coverImage || editingPost.image) && (
+                      <img src={editingPost.coverImage || editingPost.image} alt="" className="w-10 h-10 rounded-lg object-cover border border-slate-700" />
+                    )}
                     <button type="submit" className="px-5 py-2 rounded-xl bg-orange-600 text-white text-xs font-bold cursor-pointer">Save Article</button>
                     <button type="button" onClick={() => setEditingPost(null)} className="px-4 py-2 rounded-xl bg-slate-800 text-xs cursor-pointer">Cancel</button>
                   </div>

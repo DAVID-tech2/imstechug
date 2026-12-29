@@ -10,6 +10,7 @@ import Deals from './pages/Deals.jsx';
 import ProductDetail from './pages/ProductDetail.jsx';
 import Checkout from './pages/Checkout.jsx';
 import TrackOrder from './pages/TrackOrder.jsx';
+import BlogPost from './pages/BlogPost.jsx';
 import Repair from './pages/Repair.jsx';
 import Account from './pages/Account.jsx';
 import Auth from './pages/Auth.jsx';
@@ -49,6 +50,7 @@ export default function App() {
                 <Route path="/product/:id" element={<ProductDetail />} />
                 <Route path="/checkout" element={<Checkout />} />
                 <Route path="/track" element={<TrackOrder />} />
+                <Route path="/blog/:slug" element={<BlogPost />} />
                 <Route path="/repair" element={<Repair />} />
                 <Route path="/auth" element={<Auth />} />
                 <Route

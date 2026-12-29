@@ -90,7 +90,10 @@ function useCountdown(targetIso) {
 }
 
 export default function Home() {
-  const { products, categories, settings } = useStore();
+  const { products, categories, settings, blogPosts } = useStore();
+  const publishedArticles = (blogPosts?.length ? blogPosts : SEED_ARTICLES)
+    .filter((a) => a.status !== 'Draft')
+    .slice(0, 4);
   const countdown = useCountdown(settings.flashDealEndsAt);
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
 
@@ -439,10 +442,14 @@ export default function Home() {
           </Link>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {SEED_ARTICLES.map((art) => (
-            <article key={art.id} className="relative h-52 rounded-2xl overflow-hidden group shadow-sm">
+          {publishedArticles.map((art) => (
+            <Link
+              key={art.id}
+              to={`/blog/${art.slug || art.id}`}
+              className="relative h-52 rounded-2xl overflow-hidden group shadow-sm block"
+            >
               <img
-                src={art.image}
+                src={art.coverImage || art.image}
                 alt={art.title}
                 loading="lazy"
                 className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
@@ -450,12 +457,12 @@ export default function Home() {
               <div className="absolute inset-0 bg-gradient-to-t from-[#02081F]/95 via-[#040E33]/40 to-transparent" />
               <div className="absolute bottom-4 left-4 right-4 text-white space-y-1">
                 <span className="inline-block px-2 py-0.5 rounded bg-[#0057FF] text-[10px] font-bold tracking-wide">
-                  {art.tag}
+                  {art.tag || 'GUIDE'}
                 </span>
-                <h3 className="font-bold text-sm leading-snug">{art.title}</h3>
-                <p className="text-[11px] text-white/70">{art.readTime}</p>
+                <h3 className="font-bold text-sm leading-snug group-hover:text-[#7CC4FF] transition">{art.title}</h3>
+                <p className="text-[11px] text-white/70">{art.readTime || '4 min read'} · Read →</p>
               </div>
-            </article>
+            </Link>
           ))}
         </div>
       </section>
