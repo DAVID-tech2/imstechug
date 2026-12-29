@@ -36,6 +36,34 @@ const ICON_MAP = {
   Plane
 };
 
+const HERO_GADGET_SLIDES = [
+  {
+    image: 'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=1200&q=85',
+    tag: 'Flagship Phones',
+    caption: 'iPhone 16 Pro · Galaxy S25 Ultra'
+  },
+  {
+    image: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=1200&q=85',
+    tag: 'Pro Laptops',
+    caption: 'MacBook Air M3 · Dell XPS 13'
+  },
+  {
+    image: 'https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?auto=format&fit=crop&w=1200&q=85',
+    tag: 'Studio Audio',
+    caption: 'Sony WH-1000XM5 · AirPods Pro 2'
+  },
+  {
+    image: 'https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=1200&q=85',
+    tag: 'Next-Gen Gaming',
+    caption: 'PlayStation 5 Slim · DualSense'
+  },
+  {
+    image: 'https://images.unsplash.com/photo-1473968512647-3e447244af8f?auto=format&fit=crop&w=1200&q=85',
+    tag: 'Drones & Cameras',
+    caption: 'DJI Mini 4 Pro · Sony Alpha a7 IV'
+  }
+];
+
 function useCountdown(targetIso) {
   const [left, setLeft] = useState({ days: 0, hours: 0, mins: 0, secs: 0 });
   useEffect(() => {
@@ -58,6 +86,16 @@ function useCountdown(targetIso) {
 export default function Home() {
   const { products, categories, settings } = useStore();
   const countdown = useCountdown(settings.flashDealEndsAt);
+  const [heroSlideIdx, setHeroSlideIdx] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setHeroSlideIdx((prev) => (prev + 1) % HERO_GADGET_SLIDES.length);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const currentHero = HERO_GADGET_SLIDES[heroSlideIdx];
 
   const featuredCollections = [
     { slug: 'laptops', title: 'Powerful Performance', subtitle: 'Laptops & PCs', img: categories.find((c) => c.slug === 'laptops')?.image },
@@ -119,25 +157,45 @@ export default function Home() {
           </div>
 
           <div className="lg:col-span-5 relative">
-            <div className="relative rounded-3xl overflow-hidden border border-white/15 shadow-2xl shadow-[#0057FF]/25 bg-[#040E33]">
-              <img
-                src={settings.heroImage}
-                alt="IMSTECH flagship electronics showcase"
-                className="w-full h-72 sm:h-88 object-cover opacity-95"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#02081F]/80 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 glass-pill rounded-2xl p-3.5 flex items-center justify-between">
+            <div className="relative rounded-3xl overflow-hidden border border-white/15 shadow-2xl shadow-[#0057FF]/25 bg-[#040E33] h-72 sm:h-88">
+              {HERO_GADGET_SLIDES.map((slide, idx) => (
+                <img
+                  key={slide.image}
+                  src={slide.image}
+                  alt={slide.caption}
+                  className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
+                    idx === heroSlideIdx ? 'opacity-95' : 'opacity-0 pointer-events-none'
+                  }`}
+                />
+              ))}
+              <div className="absolute inset-0 bg-gradient-to-t from-[#02081F]/85 via-transparent to-transparent" />
+              <div className="absolute bottom-4 left-4 right-4 glass-pill rounded-2xl p-3.5 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-[11px] uppercase tracking-wider text-[#00D2FF] font-bold">Hot Pick</p>
-                  <p className="text-sm font-bold text-white">iPhone 16 Pro · MacBook Air M3</p>
+                  <p className="text-[11px] uppercase tracking-wider text-[#00D2FF] font-bold">
+                    {currentHero.tag}
+                  </p>
+                  <p className="text-sm font-bold text-white">{currentHero.caption}</p>
                 </div>
                 <Link
                   to="/deals"
-                  className="px-3 py-1.5 rounded-lg bg-[#0057FF] text-xs font-bold text-white hover:bg-[#0044CC]"
+                  className="px-3 py-1.5 rounded-lg bg-[#0057FF] text-xs font-bold text-white hover:bg-[#0044CC] shrink-0"
                 >
                   View
                 </Link>
               </div>
+            </div>
+            <div className="flex items-center justify-center gap-2 mt-3">
+              {HERO_GADGET_SLIDES.map((slide, idx) => (
+                <button
+                  key={slide.tag}
+                  type="button"
+                  onClick={() => setHeroSlideIdx(idx)}
+                  aria-label={`Show slide ${idx + 1}: ${slide.tag}`}
+                  className={`h-2 rounded-full transition-all cursor-pointer ${
+                    idx === heroSlideIdx ? 'w-7 bg-[#00D2FF]' : 'w-2 bg-white/35 hover:bg-white/60'
+                  }`}
+                />
+              ))}
             </div>
           </div>
         </div>
@@ -347,9 +405,17 @@ export default function Home() {
                 ))}
               </div>
               <p className="text-sm text-slate-700 leading-relaxed">&ldquo;{rev.quote}&rdquo;</p>
-              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="font-bold text-[#040E33]">{rev.name}</span>
-                <span className="text-slate-500">{rev.location}</span>
+              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-3">
+                <img
+                  src={rev.avatar}
+                  alt={rev.name}
+                  loading="lazy"
+                  className="w-11 h-11 rounded-full object-cover border-2 border-[#0057FF]/20 shrink-0"
+                />
+                <div className="text-xs">
+                  <p className="font-bold text-[#040E33]">{rev.name}</p>
+                  <p className="text-slate-500">{rev.location}</p>
+                </div>
               </div>
             </div>
           ))}

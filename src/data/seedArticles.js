@@ -39,6 +39,7 @@ export const SEED_REVIEWS = [
     name: 'Daniel K.',
     location: 'Ntinda, Kampala',
     rating: 5,
+    avatar: 'https://images.unsplash.com/photo-1506277886164-e25aa3f4ef7f?auto=format&fit=crop&w=200&q=80',
     quote: 'IMSTECH delivered my MacBook Air the same afternoon. Genuine sealed box and super responsive support on WhatsApp!'
   },
   {
@@ -46,6 +47,7 @@ export const SEED_REVIEWS = [
     name: 'Sarah N.',
     location: 'Entebbe',
     rating: 5,
+    avatar: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=200&q=80',
     quote: 'Great UGX prices and fast delivery. I paid via MTN MoMo and got my Galaxy S25 Ultra with warranty the very next day.'
   },
   {
@@ -53,6 +55,7 @@ export const SEED_REVIEWS = [
     name: 'Michael T.',
     location: 'Mbarara',
     rating: 5,
+    avatar: 'https://images.unsplash.com/photo-1507152832244-10d45c7eda57?auto=format&fit=crop&w=200&q=80',
     quote: 'Ordered a Sony camera and JBL speaker from upcountry. Packed carefully and arrived right on time. Highly recommend IMSTECH.'
   }
 ];
