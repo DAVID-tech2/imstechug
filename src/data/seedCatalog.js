@@ -45,8 +45,8 @@ export const SEED_PRODUCTS = [
     isFlashDeal: false,
     isNewArrival: true,
     images: [
-      'https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=900&q=85',
-      'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=900&q=85'
+      'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=900&q=85',
+      'https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?auto=format&fit=crop&w=900&q=85'
     ],
     highlights: ['A18 Pro Chip', '6.3" ProMotion', '48MP Camera', 'Titanium Frame'],
     specs: {

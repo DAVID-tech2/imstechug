@@ -32,11 +32,11 @@ export const DEFAULT_SETTINGS = {
   flashDealSubtitle: 'Limited-time offers on genuine flagship tech.',
   flashDealEndsAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000 + 8 * 60 * 60 * 1000 + 34 * 60 * 1000).toISOString(),
   payments: {
-    mtnCode: 'IMSTECH-MTN',
-    mtnName: 'IMSTECH Uganda',
+    mtnCode: '123456',
+    mtnName: 'ISAIAH IMSTECH',
     mtnPhone: '+256 755 517 915',
-    airtelCode: 'IMSTECH-AIRTEL',
-    airtelName: 'IMSTECH Uganda',
+    airtelCode: '7353152',
+    airtelName: 'ISAIAH IMSTECH',
     airtelPhone: '+256 755 517 915',
     cardNote: 'Pay by Visa / Mastercard or Cash when picking up at our Kampala store.'
   },

@@ -147,15 +147,21 @@ export default function Home() {
       <section className="max-w-7xl mx-auto px-4">
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3 flex items-center gap-2 overflow-x-auto no-scrollbar">
           {categories.map((cat) => {
-            const Icon = ICON_MAP[cat.icon] || Smartphone;
+            const exampleProd = products.find((p) => p.category === cat.slug && p.images?.[0]);
+            const thumbUrl = exampleProd?.images?.[0] || cat.image;
             return (
               <Link
                 key={cat.id}
                 to={`/shop?category=${cat.slug}`}
-                className="flex flex-col items-center justify-center min-w-[92px] sm:min-w-[104px] py-2.5 px-2 rounded-xl hover:bg-blue-50 transition group shrink-0"
+                className="flex flex-col items-center justify-center min-w-[92px] sm:min-w-[106px] py-2 px-2 rounded-xl hover:bg-blue-50 transition group shrink-0"
               >
-                <div className="w-11 h-11 rounded-full bg-slate-100 group-hover:bg-[#0057FF] text-[#040E33] group-hover:text-white flex items-center justify-center mb-1.5 transition">
-                  <Icon className="w-5 h-5" />
+                <div className="w-13 h-13 rounded-full overflow-hidden bg-slate-100 border-2 border-slate-200 group-hover:border-[#0057FF] mb-1.5 transition shadow-xs">
+                  <img
+                    src={thumbUrl}
+                    alt={cat.name}
+                    loading="lazy"
+                    className="w-full h-full object-cover group-hover:scale-110 transition duration-300"
+                  />
                 </div>
                 <span className="text-[11px] sm:text-xs font-semibold text-slate-700 group-hover:text-[#0057FF] text-center whitespace-nowrap">
                   {cat.name}
@@ -165,10 +171,10 @@ export default function Home() {
           })}
           <Link
             to="/shop"
-            className="flex flex-col items-center justify-center min-w-[92px] py-2.5 px-2 rounded-xl hover:bg-blue-50 transition group shrink-0"
+            className="flex flex-col items-center justify-center min-w-[92px] py-2 px-2 rounded-xl hover:bg-blue-50 transition group shrink-0"
           >
-            <div className="w-11 h-11 rounded-full bg-blue-50 text-[#0057FF] flex items-center justify-center mb-1.5">
-              <Grid3X3 className="w-5 h-5" />
+            <div className="w-13 h-13 rounded-full bg-blue-50 border-2 border-blue-100 text-[#0057FF] flex items-center justify-center mb-1.5">
+              <Grid3X3 className="w-6 h-6" />
             </div>
             <span className="text-xs font-semibold text-[#0057FF]">View All</span>
           </Link>

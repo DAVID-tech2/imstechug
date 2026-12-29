@@ -253,10 +253,10 @@ export default function Checkout() {
     );
   }
 
-  const mtnCode = payments.mtnCode || 'IMSTECH-MTN';
-  const mtnName = payments.mtnName || 'IMSTECH Uganda';
-  const airtelCode = payments.airtelCode || 'IMSTECH-AIRTEL';
-  const airtelName = payments.airtelName || 'IMSTECH Uganda';
+  const mtnCode = payments.mtnCode || '123456';
+  const mtnName = payments.mtnName || 'ISAIAH IMSTECH';
+  const airtelCode = payments.airtelCode || '7353152';
+  const airtelName = payments.airtelName || 'ISAIAH IMSTECH';
 
   return (
     <div>
