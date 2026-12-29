@@ -252,12 +252,8 @@ export default function Home() {
                   to={`/shop?category=${cat.slug}`}
                   className="flex flex-col items-center justify-center min-w-[82px] sm:min-w-[106px] py-2 px-1.5 sm:px-2 rounded-xl hover:bg-blue-50 transition group shrink-0"
                 >
-                  {/* Mobile: crisp icon */}
-                  <div className="sm:hidden w-12 h-12 rounded-2xl bg-blue-50 text-[#0057FF] group-hover:bg-[#0057FF] group-hover:text-white flex items-center justify-center mb-1.5 transition shadow-xs border border-blue-100">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  {/* Desktop: real product photo */}
-                  <div className="hidden sm:block w-13 h-13 rounded-full overflow-hidden bg-slate-100 border-2 border-slate-200 group-hover:border-[#0057FF] mb-1.5 transition shadow-xs">
+                  {/* Real product photo on ALL screen sizes (mobile + desktop) */}
+                  <div className="w-13 h-13 rounded-full overflow-hidden bg-slate-100 border-2 border-slate-200 group-hover:border-[#0057FF] mb-1.5 transition shadow-xs">
                     <img
                       src={thumbUrl}
                       alt={cat.name}
