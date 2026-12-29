@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Cable,
   Camera,
+  ChevronRight,
   Flame,
   Gamepad2,
   Grid3X3,
@@ -35,6 +36,11 @@ const ICON_MAP = {
   Camera,
   Plane
 };
+
+const IPHONE_CATEGORY_PHOTO =
+  'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=800&q=85';
+
+const PREFERRED_CATEGORY_ORDER = ['laptops', 'smart-home', 'smartphones'];
 
 const HERO_GADGET_SLIDES = [
   {
@@ -97,17 +103,37 @@ export default function Home() {
 
   const currentHero = HERO_GADGET_SLIDES[heroSlideIdx];
 
+  // Order first 3 categories strictly: Laptops & PCs, Smart Home, Smartphones
+  const orderedCategories = [...categories].sort((a, b) => {
+    const ai = PREFERRED_CATEGORY_ORDER.indexOf(a.slug);
+    const bi = PREFERRED_CATEGORY_ORDER.indexOf(b.slug);
+    if (ai !== -1 && bi !== -1) return ai - bi;
+    if (ai !== -1) return -1;
+    if (bi !== -1) return 1;
+    return 0;
+  });
+
+  // 6 Featured Collections
   const featuredCollections = [
     { slug: 'laptops', title: 'Powerful Performance', subtitle: 'Laptops & PCs', img: categories.find((c) => c.slug === 'laptops')?.image },
+    { slug: 'smart-home', title: 'Smarter Living', subtitle: 'Smart Home', img: categories.find((c) => c.slug === 'smart-home')?.image },
+    { slug: 'smartphones', title: 'Flagship Phones', subtitle: 'Smartphones', img: IPHONE_CATEGORY_PHOTO },
     { slug: 'audio', title: 'Sound That Inspires', subtitle: 'Audio Collection', img: categories.find((c) => c.slug === 'audio')?.image },
     { slug: 'gaming', title: 'Level Up Your Game', subtitle: 'Gaming Gear', img: categories.find((c) => c.slug === 'gaming')?.image },
-    { slug: 'smart-home', title: 'Smarter Living', subtitle: 'Smart Home', img: categories.find((c) => c.slug === 'smart-home')?.image },
     { slug: 'wearables', title: 'Move Forward', subtitle: 'Wearables', img: categories.find((c) => c.slug === 'wearables')?.image }
   ];
 
-  const trending = products.filter((p) => p.trending).slice(0, 6);
-  const flashDeals = products.filter((p) => p.isFlashDeal || calcDiscountPercent(p.priceUgx, p.compareAtUgx) >= 15).slice(0, 4);
-  const recommended = products.slice(4, 9);
+  // Admin-controlled placement sections (toggled in Admin Studio -> Products)
+  const newArrivals = products.filter((p) => p.isNewArrival).slice(0, 6);
+  const topSelling = products.filter((p) => p.trending).slice(0, 6);
+  const featuredProducts = products.filter((p) => p.featured).slice(0, 6);
+
+  const flashDeals = products
+    .filter((p) => p.isFlashDeal || calcDiscountPercent(p.priceUgx, p.compareAtUgx) >= 10)
+    .slice(0, 4);
+
+  // 6 Recommended Products
+  const recommended = products.slice(6, 12).length === 6 ? products.slice(6, 12) : products.slice(0, 6);
 
   return (
     <div className="space-y-10 pb-6">
@@ -148,7 +174,7 @@ export default function Home() {
                 <ShieldCheck className="w-4 h-4 text-[#00D2FF]" /> 100% Genuine Warranty
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Truck className="w-4 h-4 text-[#00D2FF]" /> Kampala &amp; Nationwide Delivery
+                <Truck className="w-4 h-4 text-[#00D2FF]" /> Seeta University · Kampala &amp; Nationwide
               </span>
               <Link to="/repair" className="inline-flex items-center gap-1.5 hover:text-white">
                 <Wrench className="w-4 h-4 text-[#00D2FF]" /> Repair &amp; Support
@@ -201,45 +227,69 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Horizontal Category Strip */}
-      <section className="max-w-7xl mx-auto px-4">
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3 flex items-center gap-2 overflow-x-auto no-scrollbar">
-          {categories.map((cat) => {
-            const exampleProd = products.find((p) => p.category === cat.slug && p.images?.[0]);
-            const thumbUrl = exampleProd?.images?.[0] || cat.image;
-            return (
-              <Link
-                key={cat.id}
-                to={`/shop?category=${cat.slug}`}
-                className="flex flex-col items-center justify-center min-w-[92px] sm:min-w-[106px] py-2 px-2 rounded-xl hover:bg-blue-50 transition group shrink-0"
-              >
-                <div className="w-13 h-13 rounded-full overflow-hidden bg-slate-100 border-2 border-slate-200 group-hover:border-[#0057FF] mb-1.5 transition shadow-xs">
-                  <img
-                    src={thumbUrl}
-                    alt={cat.name}
-                    loading="lazy"
-                    className="w-full h-full object-cover group-hover:scale-110 transition duration-300"
-                  />
-                </div>
-                <span className="text-[11px] sm:text-xs font-semibold text-slate-700 group-hover:text-[#0057FF] text-center whitespace-nowrap">
-                  {cat.name}
-                </span>
-              </Link>
-            );
-          })}
-          <Link
-            to="/shop"
-            className="flex flex-col items-center justify-center min-w-[92px] py-2 px-2 rounded-xl hover:bg-blue-50 transition group shrink-0"
-          >
-            <div className="w-13 h-13 rounded-full bg-blue-50 border-2 border-blue-100 text-[#0057FF] flex items-center justify-center mb-1.5">
-              <Grid3X3 className="w-6 h-6" />
-            </div>
-            <span className="text-xs font-semibold text-[#0057FF]">View All</span>
-          </Link>
+      {/* Horizontal Category Strip (Laptops & PCs, Smart Home, Smartphones first) */}
+      <section className="max-w-7xl mx-auto px-4 space-y-2">
+        <div className="flex items-center justify-between sm:hidden px-1">
+          <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">Browse Categories</span>
+          <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#0057FF]">
+            Swipe for more <ChevronRight className="w-3.5 h-3.5 animate-pulse" />
+          </span>
+        </div>
+
+        <div className="relative">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3 flex items-center gap-2 overflow-x-auto no-scrollbar pr-10 sm:pr-3">
+            {orderedCategories.map((cat) => {
+              const Icon = ICON_MAP[cat.icon] || Smartphone;
+              const exampleProd = products.find((p) => p.category === cat.slug && p.images?.[0]);
+              const thumbUrl =
+                cat.slug === 'smartphones'
+                  ? IPHONE_CATEGORY_PHOTO
+                  : exampleProd?.images?.[0] || cat.image;
+
+              return (
+                <Link
+                  key={cat.id}
+                  to={`/shop?category=${cat.slug}`}
+                  className="flex flex-col items-center justify-center min-w-[82px] sm:min-w-[106px] py-2 px-1.5 sm:px-2 rounded-xl hover:bg-blue-50 transition group shrink-0"
+                >
+                  {/* Mobile: crisp icon */}
+                  <div className="sm:hidden w-12 h-12 rounded-2xl bg-blue-50 text-[#0057FF] group-hover:bg-[#0057FF] group-hover:text-white flex items-center justify-center mb-1.5 transition shadow-xs border border-blue-100">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  {/* Desktop: real product photo */}
+                  <div className="hidden sm:block w-13 h-13 rounded-full overflow-hidden bg-slate-100 border-2 border-slate-200 group-hover:border-[#0057FF] mb-1.5 transition shadow-xs">
+                    <img
+                      src={thumbUrl}
+                      alt={cat.name}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-110 transition duration-300"
+                    />
+                  </div>
+                  <span className="text-[11px] sm:text-xs font-semibold text-slate-700 group-hover:text-[#0057FF] text-center whitespace-nowrap">
+                    {cat.name}
+                  </span>
+                </Link>
+              );
+            })}
+            <Link
+              to="/shop"
+              className="flex flex-col items-center justify-center min-w-[82px] sm:min-w-[92px] py-2 px-2 rounded-xl hover:bg-blue-50 transition group shrink-0"
+            >
+              <div className="w-12 h-12 sm:w-13 sm:h-13 rounded-2xl sm:rounded-full bg-blue-50 border-2 border-blue-100 text-[#0057FF] flex items-center justify-center mb-1.5">
+                <Grid3X3 className="w-5 h-5 sm:w-6 sm:h-6" />
+              </div>
+              <span className="text-[11px] sm:text-xs font-semibold text-[#0057FF] whitespace-nowrap">View All</span>
+            </Link>
+          </div>
+
+          {/* Mobile right-edge fade + chevron cue */}
+          <div className="sm:hidden pointer-events-none absolute right-0 top-0 bottom-0 w-10 rounded-r-2xl bg-gradient-to-l from-white via-white/85 to-transparent flex items-center justify-end pr-1.5">
+            <ChevronRight className="w-4 h-4 text-[#0057FF]" />
+          </div>
         </div>
       </section>
 
-      {/* Featured Collections */}
+      {/* Featured Collections (6 cards) */}
       <section className="max-w-7xl mx-auto px-4 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-xl sm:text-2xl font-extrabold text-[#040E33]">Featured Collections</h2>
@@ -247,7 +297,7 @@ export default function Home() {
             View All <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
           {featuredCollections.map((col) => (
             <Link
               key={col.slug}
@@ -262,7 +312,7 @@ export default function Home() {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#02081F]/90 via-[#040E33]/40 to-transparent" />
               <div className="absolute bottom-3 left-3 right-3 text-white">
-                <p className="font-extrabold text-sm sm:text-base leading-tight">{col.title}</p>
+                <p className="font-extrabold text-sm leading-tight">{col.title}</p>
                 <p className="text-xs text-[#7CC4FF] mt-0.5">{col.subtitle}</p>
               </div>
             </Link>
@@ -270,20 +320,56 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Trending Right Now */}
-      <section className="max-w-7xl mx-auto px-4 space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl sm:text-2xl font-extrabold text-[#040E33]">Trending Right Now</h2>
-          <Link to="/shop?sort=popular" className="text-sm font-bold text-[#0057FF] hover:underline inline-flex items-center gap-1">
-            View All <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-          {trending.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </div>
-      </section>
+      {/* Admin-Controlled: New Arrivals */}
+      {newArrivals.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[#040E33]">New Arrivals</h2>
+            <Link to="/new-arrivals" className="text-sm font-bold text-[#0057FF] hover:underline inline-flex items-center gap-1">
+              View All <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+            {newArrivals.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Admin-Controlled: Top Selling */}
+      {topSelling.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[#040E33]">Top Selling</h2>
+            <Link to="/shop?sort=popular" className="text-sm font-bold text-[#0057FF] hover:underline inline-flex items-center gap-1">
+              View All <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+            {topSelling.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Admin-Controlled: Featured Products */}
+      {featuredProducts.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[#040E33]">Featured Products</h2>
+            <Link to="/shop" className="text-sm font-bold text-[#0057FF] hover:underline inline-flex items-center gap-1">
+              View All <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+            {featuredProducts.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Flash Deals */}
       <section className="max-w-7xl mx-auto px-4">
@@ -378,7 +464,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Recommended For You */}
+      {/* Recommended For You (6 products) */}
       <section className="max-w-7xl mx-auto px-4 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-xl sm:text-2xl font-extrabold text-[#040E33]">Recommended For You</h2>
@@ -386,7 +472,7 @@ export default function Home() {
             View All <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
           {recommended.map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}

@@ -3,10 +3,12 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   ChevronDown,
   Heart,
+  Home as HomeIcon,
   Mail,
   Menu,
   MessageCircle,
   Search,
+  ShoppingBag,
   ShoppingCart,
   Truck,
   User,
@@ -62,7 +64,7 @@ export default function Layout({ children }) {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F7FC] text-[#0A1638]">
+    <div className="min-h-screen flex flex-col bg-[#F4F7FC] text-[#0A1638] pb-16 md:pb-0">
       {/* Announcement Bar */}
       {settings.announcementEnabled && announcementOpen && (
         <div className="bg-[#02081F] text-white text-xs sm:text-[13px] py-2 px-4 border-b border-white/10">
@@ -377,6 +379,82 @@ export default function Layout({ children }) {
 
       {/* AI Assistant & WhatsApp Launcher */}
       <ImstechAssistant />
+
+      {/* Sticky Mobile Bottom Navbar */}
+      <nav
+        aria-label="Mobile navigation"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-4px_20px_rgba(4,14,51,0.08)] no-print"
+      >
+        <div className="grid grid-cols-5 h-16">
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
+                isActive ? 'text-[#0057FF]' : 'text-slate-500'
+              }`
+            }
+          >
+            <HomeIcon className="w-5 h-5" />
+            <span>Home</span>
+          </NavLink>
+
+          <NavLink
+            to="/shop"
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
+                isActive ? 'text-[#0057FF]' : 'text-slate-500'
+              }`
+            }
+          >
+            <ShoppingBag className="w-5 h-5" />
+            <span>Shop</span>
+          </NavLink>
+
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className="relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-slate-500 cursor-pointer"
+          >
+            <ShoppingCart className="w-5 h-5" />
+            {cartCount > 0 && (
+              <span className="absolute top-1.5 right-4 min-w-[16px] h-[16px] px-1 rounded-full bg-[#0057FF] text-white text-[9px] font-bold flex items-center justify-center">
+                {cartCount}
+              </span>
+            )}
+            <span>Cart</span>
+          </button>
+
+          <NavLink
+            to="/account?tab=wishlist"
+            className={({ isActive }) =>
+              `relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
+                isActive ? 'text-[#0057FF]' : 'text-slate-500'
+              }`
+            }
+          >
+            <Heart className="w-5 h-5" />
+            {wishlist.length > 0 && (
+              <span className="absolute top-1.5 right-4 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">
+                {wishlist.length}
+              </span>
+            )}
+            <span>Wishlist</span>
+          </NavLink>
+
+          <NavLink
+            to={user ? '/account' : '/auth'}
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
+                isActive ? 'text-[#0057FF]' : 'text-slate-500'
+              }`
+            }
+          >
+            <User className="w-5 h-5" />
+            <span>Account</span>
+          </NavLink>
+        </div>
+      </nav>
 
       {/* Cart Drawer */}
       <CartDrawer />

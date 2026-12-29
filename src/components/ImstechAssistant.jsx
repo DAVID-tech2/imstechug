@@ -6,6 +6,14 @@ import { buildWhatsAppLink, formatUGX } from '../utils/format.js';
 
 const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
+function WhatsAppIcon({ className = 'w-6 h-6' }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.52 0 .2 5.32.2 11.86c0 2.09.55 4.13 1.59 5.93L.1 24l6.39-1.67a11.84 11.84 0 0 0 5.57 1.41h.01c6.54 0 11.86-5.32 11.86-11.86 0-3.17-1.23-6.15-3.41-8.4Zm-8.46 18.25h-.01a9.84 9.84 0 0 1-5.01-1.37l-.36-.21-3.79.99 1.01-3.69-.23-.38a9.82 9.82 0 0 1-1.51-5.21c0-5.43 4.42-9.85 9.85-9.85 2.63 0 5.1 1.02 6.96 2.89a9.78 9.78 0 0 1 2.88 6.96c0 5.44-4.42 9.87-9.8 9.87Zm5.4-7.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.06 2.87 1.21 3.07.15.2 2.09 3.19 5.06 4.47.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z" />
+    </svg>
+  );
+}
+
 const QUICK_CHIPS = [
   'Find a Smartphone',
   'Best Laptops',
@@ -150,26 +158,39 @@ export default function ImstechAssistant() {
 
   return (
     <>
-      {/* Floating launcher buttons */}
+      {/* Floating launcher buttons: Official WhatsApp directly above circular beaming AI Assistant */}
       {!open && (
-        <div className="fixed bottom-5 right-5 z-40 flex items-center gap-2.5">
+        <div className="fixed bottom-20 md:bottom-6 right-4 z-40 flex flex-col items-center gap-3">
           <a
             href={whatsappUrl}
             target="_blank"
             rel="noreferrer"
             aria-label="Chat on WhatsApp"
-            className="w-12 h-12 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center shadow-xl shadow-emerald-900/25 transition"
+            title="Chat on WhatsApp"
+            className="w-13 h-13 rounded-full bg-[#25D366] hover:bg-[#1FB858] text-white flex items-center justify-center shadow-xl shadow-emerald-900/30 transition hover:scale-105"
           >
-            <MessageCircle className="w-6 h-6" />
+            <WhatsAppIcon className="w-6 h-6" />
           </a>
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#0057FF] hover:bg-[#0044CC] text-white font-bold text-sm shadow-xl shadow-[#0057FF]/35 transition cursor-pointer"
-          >
-            <Sparkles className="w-4 h-4 text-[#00D2FF]" />
-            <span>Ask IMSTECH AI</span>
-          </button>
+
+          <div className="relative flex items-center justify-center">
+            <span
+              className="absolute inline-flex w-13 h-13 rounded-full bg-[#0057FF]/60 animate-ping pointer-events-none"
+              aria-hidden="true"
+            />
+            <span
+              className="absolute inline-flex w-16 h-16 rounded-full bg-[#00D2FF]/25 animate-pulse pointer-events-none"
+              aria-hidden="true"
+            />
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              aria-label="Open IMSTECH AI Assistant"
+              title="Ask IMSTECH AI"
+              className="relative w-13 h-13 rounded-full bg-gradient-to-br from-[#00C2FF] via-[#0057FF] to-[#040E33] text-white flex items-center justify-center shadow-xl shadow-[#0057FF]/45 border border-white/25 transition hover:scale-105 cursor-pointer"
+            >
+              <Sparkles className="w-6 h-6" />
+            </button>
+          </div>
         </div>
       )}
 

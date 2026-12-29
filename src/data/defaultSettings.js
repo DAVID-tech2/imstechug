@@ -13,7 +13,7 @@ export const DEFAULT_SETTINGS = {
   email: 'info@imstechug.com',
   phone: '+256 755 517 915',
   whatsappDigits: '256755517915',
-  location: 'Kampala, Uganda',
+  location: 'Seeta University / Mukono & Kampala, Uganda',
   hours: 'Mon – Sat: 8:30 AM – 7:30 PM | Sun: 11:00 AM – 5:00 PM',
   socials: {
     instagram: 'https://instagram.com/imstechug',
@@ -27,7 +27,7 @@ export const DEFAULT_SETTINGS = {
     'https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1000&q=80',
     'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1000&q=80'
   ],
-  deliveryNote: 'Same-day dispatch in Kampala. 24–48 hour nationwide courier delivery across Uganda.',
+  deliveryNote: 'Fast campus dispatch around Seeta University & Mukono. Same-day Kampala delivery & 24–48 hr nationwide courier across Uganda.',
   flashDealTitle: 'Flash Deals',
   flashDealSubtitle: 'Limited-time offers on genuine flagship tech.',
   flashDealEndsAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000 + 8 * 60 * 60 * 1000 + 34 * 60 * 1000).toISOString(),
@@ -38,29 +38,36 @@ export const DEFAULT_SETTINGS = {
     airtelCode: '7353152',
     airtelName: 'ISAIAH IMSTECH',
     airtelPhone: '+256 755 517 915',
-    cardNote: 'Pay by Visa / Mastercard or Cash when picking up at our Kampala store.'
+    cardNote: 'Pay by Visa / Mastercard or Cash when picking up at Seeta University / our store.'
   },
-  mtnMomoNumber: '+256 755 517 915 (IMSTECH)',
-  airtelMoneyNumber: '+256 755 517 915 (IMSTECH)',
+  mtnMomoNumber: '+256 755 517 915 (ISAIAH IMSTECH)',
+  airtelMoneyNumber: '+256 755 517 915 (ISAIAH IMSTECH)',
   deliveryZones: [
     {
-      id: 'pickup',
-      name: 'In-Store Pickup (Kampala, Uganda)',
+      id: 'seeta-pickup',
+      name: 'In-Store / Seeta University Pickup (Seeta, Mukono)',
       feeUgx: 0,
-      eta: 'Ready in 1 hr',
+      eta: 'Ready in 30–60 mins',
       freeOverUgx: 0,
       isDefault: true
     },
     {
+      id: 'seeta-campus',
+      name: 'Seeta University Campus / Seeta Town Dispatch',
+      feeUgx: 5000,
+      eta: 'Same-day (30–90 mins)',
+      freeOverUgx: 500000
+    },
+    {
       id: 'kampala-central',
-      name: 'Kampala Central / CBD Dispatch',
+      name: 'Kampala Central / CBD / Mukono Town Dispatch',
       feeUgx: 10000,
       eta: 'Same-day (2–4 hrs)',
       freeOverUgx: 1500000
     },
     {
       id: 'greater-kampala',
-      name: 'Greater Kampala (Wakiso, Kira, Mukono, Entebbe)',
+      name: 'Greater Kampala (Wakiso, Kira, Entebbe, Bweyogerere)',
       feeUgx: 15000,
       eta: 'Same / Next day',
       freeOverUgx: 2000000
