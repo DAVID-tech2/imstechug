@@ -39,15 +39,17 @@ export default function Checkout() {
   const [submitting, setSubmitting] = useState(false);
   const [receipt, setReceipt] = useState(null);
 
-  const selectedZone = zones.find((z) => z.id === zoneId) || defaultZone;
+  const selectedZone = zones.find((z) => z.id === zoneId) || {
+    id: 'seeta-pickup',
+    name: 'Seeta University / Store Pickup',
+    feeUgx: 0,
+    eta: 'Coordinate on WhatsApp'
+  };
   const discountUgx = appliedPromo
     ? Math.round((subtotalUgx * Number(appliedPromo.discountPercent || 0)) / 100)
     : 0;
-  const deliveryFeeUgx =
-    selectedZone?.freeOverUgx && subtotalUgx >= Number(selectedZone.freeOverUgx)
-      ? 0
-      : Number(selectedZone?.feeUgx || 0);
-  const totalUgx = Math.max(0, subtotalUgx - discountUgx + deliveryFeeUgx);
+  const deliveryFeeUgx = 0;
+  const totalUgx = Math.max(0, subtotalUgx - discountUgx);
 
   function applyPromoCode() {
     const code = promoInput.trim().toUpperCase();
@@ -198,9 +200,9 @@ export default function Checkout() {
               </div>
             )}
             <div className="flex justify-between">
-              <span className="text-slate-600">Delivery</span>
-              <span className="font-bold">
-                {Number(receipt.deliveryFeeUgx || 0) === 0 ? 'FREE' : formatUGX(receipt.deliveryFeeUgx)}
+              <span className="text-slate-600">Transport / Delivery</span>
+              <span className="font-bold text-amber-700">
+                {receipt.deliveryZone?.id === 'seeta-pickup' ? 'FREE (Pickup)' : 'Negotiated after order'}
               </span>
             </div>
             <div className="flex justify-between pt-2 border-t border-slate-200 text-lg">
@@ -326,24 +328,34 @@ export default function Checkout() {
             </div>
           </div>
 
-          {/* Step 2: Delivery Zone Radio Cards */}
+          {/* Step 2: Pickup or Delivery */}
           <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
             <div className="flex items-center gap-2.5">
               <span className="w-7 h-7 rounded-full bg-[#0057FF] text-white text-xs font-extrabold flex items-center justify-center">2</span>
               <h2 className="font-extrabold text-lg text-[#040E33] flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[#0057FF]" /> Delivery Zone
+                <MapPin className="w-4 h-4 text-[#0057FF]" /> Pickup or Delivery (Seeta University)
               </h2>
             </div>
 
             <div className="space-y-2.5">
-              {zones.map((z) => {
-                const isFree =
-                  Number(z.feeUgx || 0) === 0 ||
-                  (Number(z.freeOverUgx || 0) > 0 && subtotalUgx >= Number(z.freeOverUgx));
-                const active = zoneId === z.id;
+              {[
+                {
+                  id: 'seeta-pickup',
+                  name: 'Seeta University / Store Pickup',
+                  eta: 'Main hub at Seeta University, Mukono · FREE',
+                  badge: 'FREE'
+                },
+                {
+                  id: 'negotiated-delivery',
+                  name: 'Delivery (Seeta, Mukono, Kampala & Nationwide)',
+                  eta: 'Transport fee is negotiated directly after you place your order',
+                  badge: 'Negotiated'
+                }
+              ].map((opt) => {
+                const active = zoneId === opt.id;
                 return (
                   <label
-                    key={z.id}
+                    key={opt.id}
                     className={`flex items-center justify-between gap-3 p-3.5 rounded-2xl border-2 cursor-pointer transition ${
                       active ? 'border-[#0057FF] bg-blue-50/70' : 'border-slate-200 hover:border-slate-300'
                     }`}
@@ -353,26 +365,26 @@ export default function Checkout() {
                         type="radio"
                         name="deliveryZone"
                         checked={active}
-                        onChange={() => setZoneId(z.id)}
+                        onChange={() => setZoneId(opt.id)}
                         className="accent-[#0057FF]"
                       />
                       <div>
-                        <p className="font-bold text-sm text-[#040E33]">{z.name}</p>
-                        <p className="text-xs text-slate-500">
-                          {z.eta}
-                          {Number(z.freeOverUgx || 0) > 0 && !isFree
-                            ? ` · Free over ${formatUGX(z.freeOverUgx)}`
-                            : ''}
-                        </p>
+                        <p className="font-bold text-sm text-[#040E33]">{opt.name}</p>
+                        <p className="text-xs text-slate-500">{opt.eta}</p>
                       </div>
                     </div>
-                    <span className={`text-sm font-extrabold shrink-0 ${isFree ? 'text-emerald-600' : 'text-[#040E33]'}`}>
-                      {isFree ? 'FREE' : formatUGX(z.feeUgx)}
+                    <span className={`text-xs font-extrabold px-2.5 py-1 rounded-full shrink-0 ${
+                      opt.badge === 'FREE' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'
+                    }`}>
+                      {opt.badge}
                     </span>
                   </label>
                 );
               })}
             </div>
+            <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <strong>Note:</strong> Operating primarily around <strong>Seeta University, Mukono</strong>. For deliveries, our team contacts you right after your order to agree on the exact transport fee.
+            </p>
           </div>
 
           {/* Step 3: Payment Method (Manual Admin Verification) */}
@@ -539,9 +551,9 @@ export default function Checkout() {
                 </div>
               )}
               <div className="flex justify-between">
-                <span className="text-slate-600">Delivery</span>
-                <span className={`font-bold ${deliveryFeeUgx === 0 ? 'text-emerald-600' : ''}`}>
-                  {deliveryFeeUgx === 0 ? 'FREE' : formatUGX(deliveryFeeUgx)}
+                <span className="text-slate-600">Transport</span>
+                <span className={`font-bold text-xs ${zoneId === 'seeta-pickup' ? 'text-emerald-600' : 'text-amber-700'}`}>
+                  {zoneId === 'seeta-pickup' ? 'FREE (Pickup)' : 'Negotiated after order'}
                 </span>
               </div>
               <div className="flex justify-between pt-2 border-t border-slate-200 text-lg">

@@ -26,9 +26,9 @@ const QUICK_CHIPS = [
 function localRagFallback(query, products, settings) {
   const q = String(query || '').toLowerCase();
 
-  if (q.includes('delivery') || q.includes('shipping') || q.includes('kampala')) {
+  if (q.includes('delivery') || q.includes('shipping') || q.includes('kampala') || q.includes('seeta')) {
     return {
-      reply: `We deliver across Uganda! Kampala CBD is UGX 10,000 (same-day), Greater Kampala is UGX 15,000, Jinja/Central is UGX 20,000, and upcountry courier is UGX 25,000. Store pickup is FREE.`,
+      reply: `IMSTECH operates primarily around Seeta University, Mukono (FREE pickup) and delivers to Mukono, Kampala & nationwide across Uganda. Transport fees are negotiated directly after you place your order.`,
       provider: 'local',
       products: []
     };

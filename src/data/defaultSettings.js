@@ -13,7 +13,7 @@ export const DEFAULT_SETTINGS = {
   email: 'info@imstechug.com',
   phone: '+256 755 517 915',
   whatsappDigits: '256755517915',
-  location: 'Seeta University / Mukono & Kampala, Uganda',
+  location: 'Seeta University, Mukono, Uganda',
   hours: 'Mon – Sat: 8:30 AM – 7:30 PM | Sun: 11:00 AM – 5:00 PM',
   socials: {
     instagram: 'https://instagram.com/imstechug',
@@ -27,7 +27,7 @@ export const DEFAULT_SETTINGS = {
     'https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1000&q=80',
     'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1000&q=80'
   ],
-  deliveryNote: 'Fast campus dispatch around Seeta University & Mukono. Same-day Kampala delivery & 24–48 hr nationwide courier across Uganda.',
+  deliveryNote: 'Operating primarily around Seeta University, Mukono & Kampala with nationwide Uganda dispatch. Transport fees are negotiated after you place your order.',
   flashDealTitle: 'Flash Deals',
   flashDealSubtitle: 'Limited-time offers on genuine flagship tech.',
   flashDealEndsAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000 + 8 * 60 * 60 * 1000 + 34 * 60 * 1000).toISOString(),
@@ -45,45 +45,17 @@ export const DEFAULT_SETTINGS = {
   deliveryZones: [
     {
       id: 'seeta-pickup',
-      name: 'In-Store / Seeta University Pickup (Seeta, Mukono)',
+      name: 'Seeta University / Store Pickup',
       feeUgx: 0,
-      eta: 'Ready in 30–60 mins',
+      eta: 'Free · Coordinate on WhatsApp',
       freeOverUgx: 0,
       isDefault: true
     },
     {
-      id: 'seeta-campus',
-      name: 'Seeta University Campus / Seeta Town Dispatch',
-      feeUgx: 5000,
-      eta: 'Same-day (30–90 mins)',
-      freeOverUgx: 500000
-    },
-    {
-      id: 'kampala-central',
-      name: 'Kampala Central / CBD / Mukono Town Dispatch',
-      feeUgx: 10000,
-      eta: 'Same-day (2–4 hrs)',
-      freeOverUgx: 1500000
-    },
-    {
-      id: 'greater-kampala',
-      name: 'Greater Kampala (Wakiso, Kira, Entebbe, Bweyogerere)',
-      feeUgx: 15000,
-      eta: 'Same / Next day',
-      freeOverUgx: 2000000
-    },
-    {
-      id: 'jinja-central',
-      name: 'Jinja / Lugazi / Iganga / Central Corridor',
-      feeUgx: 20000,
-      eta: 'Next day',
-      freeOverUgx: 0
-    },
-    {
-      id: 'upcountry-ug',
-      name: 'Upcountry Courier (Mbarara, Gulu, Lira, Mbale, Fort Portal, Arua)',
-      feeUgx: 25000,
-      eta: '24–48 hrs',
+      id: 'negotiated-delivery',
+      name: 'Delivery (Seeta, Mukono, Kampala & Nationwide)',
+      feeUgx: 0,
+      eta: 'Transport fee negotiated after order',
       freeOverUgx: 0
     }
   ],

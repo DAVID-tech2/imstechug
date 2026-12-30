@@ -103,7 +103,7 @@ export default function CartDrawer() {
               <span className="text-slate-600 font-medium">Subtotal</span>
               <span className="text-lg font-extrabold text-[#040E33]">{formatUGX(subtotalUgx)}</span>
             </div>
-            <p className="text-xs text-slate-500">Nationwide delivery fee calculated at checkout.</p>
+            <p className="text-xs text-slate-500">Seeta University pickup FREE · Delivery transport negotiated after order.</p>
             <Link
               to="/checkout"
               onClick={() => setDrawerOpen(false)}

@@ -948,17 +948,10 @@ export default function Admin() {
 
               <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
                 <div className="flex justify-between items-center">
-                  <h2 className="font-bold text-orange-400">Delivery Zones</h2>
-                  <button type="button" onClick={() => setFormSettings({ ...formSettings, deliveryZones: [...(formSettings.deliveryZones || []), { id: `zone-${Date.now()}`, name: 'New Zone', eta: '24 hrs', feeUgx: 15000, freeOverUgx: 0 }] })} className="px-3 py-1 rounded-lg bg-slate-800 text-xs font-bold cursor-pointer">+ Add Zone</button>
+                  <h2 className="font-bold text-orange-400">Pickup &amp; Delivery Location</h2>
                 </div>
-                {(formSettings.deliveryZones || []).map((z, i) => (
-                  <div key={z.id || i} className="grid grid-cols-2 sm:grid-cols-4 gap-2 items-center">
-                    <input value={z.name} onChange={(e) => { const n = [...formSettings.deliveryZones]; n[i] = { ...z, name: e.target.value }; setFormSettings({ ...formSettings, deliveryZones: n }); }} className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs" />
-                    <input value={z.eta} onChange={(e) => { const n = [...formSettings.deliveryZones]; n[i] = { ...z, eta: e.target.value }; setFormSettings({ ...formSettings, deliveryZones: n }); }} className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs" />
-                    <input type="number" value={z.feeUgx} onChange={(e) => { const n = [...formSettings.deliveryZones]; n[i] = { ...z, feeUgx: Number(e.target.value) }; setFormSettings({ ...formSettings, deliveryZones: n }); }} className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs" />
-                    <button type="button" onClick={() => setFormSettings({ ...formSettings, deliveryZones: formSettings.deliveryZones.filter((_, idx) => idx !== i) })} className="text-rose-400 text-xs font-bold cursor-pointer">Remove</button>
-                  </div>
-                ))}
+                <input placeholder="Main Hub / Location" value={formSettings.location || ''} onChange={(e) => setFormSettings({ ...formSettings, location: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
+                <textarea rows={2} placeholder="Delivery note (e.g. Transport fees are negotiated after order)" value={formSettings.deliveryNote || ''} onChange={(e) => setFormSettings({ ...formSettings, deliveryNote: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm" />
               </div>
             </form>
           )}
